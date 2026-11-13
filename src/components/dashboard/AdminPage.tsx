@@ -5,7 +5,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useParams, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { db, auth, storage } from '../../lib/firebase';
-import { collection, getDocs, getDoc, updateDoc, doc, deleteDoc, query, orderBy, addDoc, limit, where, setDoc } from 'firebase/firestore';
+import { collection, getDocs, getDoc, updateDoc, doc, deleteDoc, query, orderBy, addDoc, limit, where, setDoc, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Loader2, Edit3, X, Upload, Trash2, Search, Filter, Settings, Youtube, Podcast, Radio, Rss, AlertTriangle, RefreshCw, Play, Globe, CheckCheck, Megaphone, Send, Bold, Italic, List as ListIcon, ListOrdered, Heading1, Heading2, Quote, Underline as UnderlineIcon, Pilcrow, Calendar, Image as ImageIcon, Mail, Check, Sparkles, MessageSquare, Reply } from 'lucide-react';
 import { useMedia } from '../../context/MediaContext';
@@ -33,33 +33,33 @@ const AdminMenuBar = ({ editor }: { editor: any }) => {
 
   return (
     <div className="flex flex-wrap gap-1 justify-center py-1">
-      <button type="button" onClick={() => editor.chain().focus().toggleBold().run()} className={btnClass(editor.isActive('bold'))} title="Fettschrift">
+      <button type="button" onClick={() => editor.chain().focus().toggleBold().run()} className={btnClass(editor.isActive('bold'))} title={tr(settings.language, 'Bold', 'Fettschrift')}>
         <Bold className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleItalic().run()} className={btnClass(editor.isActive('italic'))} title="Kursiv">
+      <button type="button" onClick={() => editor.chain().focus().toggleItalic().run()} className={btnClass(editor.isActive('italic'))} title={tr(settings.language, 'Italic', 'Kursiv')}>
         <Italic className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()} className={btnClass(editor.isActive('underline'))} title="Unterstrichen">
+      <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()} className={btnClass(editor.isActive('underline'))} title={tr(settings.language, 'Underline', 'Unterstrichen')}>
         <UnderlineIcon className="w-4 h-4" />
       </button>
       <div className={`w-px h-6 mx-1 self-center ${isDark ? 'bg-white/10' : 'bg-gray-300'}`}></div>
-      <button type="button" onClick={() => editor.chain().focus().setParagraph().run()} className={btnClass(editor.isActive('paragraph'))} title="Normaler Text">
+      <button type="button" onClick={() => editor.chain().focus().setParagraph().run()} className={btnClass(editor.isActive('paragraph'))} title={tr(settings.language, 'Normal text', 'Normaler Text')}>
         <Pilcrow className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} className={btnClass(editor.isActive('heading', { level: 1 }))} title="Überschrift 1">
+      <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} className={btnClass(editor.isActive('heading', { level: 1 }))} title={tr(settings.language, 'Heading 1', 'Überschrift 1')}>
         <Heading1 className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={btnClass(editor.isActive('heading', { level: 2 }))} title="Überschrift 2">
+      <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={btnClass(editor.isActive('heading', { level: 2 }))} title={tr(settings.language, 'Heading 2', 'Überschrift 2')}>
         <Heading2 className="w-4 h-4" />
       </button>
       <div className={`w-px h-6 mx-1 self-center ${isDark ? 'bg-white/10' : 'bg-gray-300'}`}></div>
-      <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={btnClass(editor.isActive('bulletList'))} title="Aufzählungsliste">
+      <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={btnClass(editor.isActive('bulletList'))} title={tr(settings.language, 'Bullet list', 'Aufzählungsliste')}>
         <ListIcon className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className={btnClass(editor.isActive('orderedList'))} title="Nummerierte Liste">
+      <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className={btnClass(editor.isActive('orderedList'))} title={tr(settings.language, 'Numbered list', 'Nummerierte Liste')}>
         <ListOrdered className="w-4 h-4" />
       </button>
-      <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btnClass(editor.isActive('blockquote'))} title="Zitat">
+      <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btnClass(editor.isActive('blockquote'))} title={tr(settings.language, 'Quote', 'Zitat')}>
         <Quote className="w-4 h-4" />
       </button>
     </div>
@@ -88,6 +88,8 @@ export function AdminPage() {
   const [testResult, setTestResult] = useState<{success: boolean, message: string} | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
+  const [isImportingCatalog, setIsImportingCatalog] = useState(false);
+  const [catalogImportProgress, setCatalogImportProgress] = useState<{ current: number; total: number; percent: number } | null>(null);
 
   const [messages, setMessages] = useState<any[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -133,10 +135,11 @@ export function AdminPage() {
         } else if (data.createdAt) {
           dateObj = new Date(data.createdAt);
         }
+        const dateLocale = settings.language === 'en' ? 'en-US' : settings.language === 'fr' ? 'fr-FR' : settings.language === 'es' ? 'es-ES' : 'de-CH';
         return {
           id: d.id,
           ...data,
-          formattedDate: isNaN(dateObj.getTime()) ? '' : dateObj.toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })
+          formattedDate: isNaN(dateObj.getTime()) ? '' : dateObj.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })
         };
       });
       setMessages(list);
@@ -159,18 +162,18 @@ export function AdminPage() {
 
   const handleDeleteMessage = async (msgId: string) => {
     const confirmed = await showConfirm(
-      'Möchtest du diese Nachricht wirklich unwiderruflich löschen?',
-      'Nachricht löschen',
-      'Löschen'
+      tr(settings.language, 'Are you sure you want to permanently delete this message?', 'Möchtest du diese Nachricht wirklich unwiderruflich löschen?'),
+      tr(settings.language, 'Delete message', 'Nachricht löschen'),
+      tr(settings.language, 'Delete', 'Löschen')
     );
     if (!confirmed) return;
     try {
       await deleteDoc(doc(db, 'messages', msgId));
       setMessages(prev => prev.filter(m => m.id !== msgId));
-      await showAlert('Nachricht gelöscht.', 'Erfolg');
+      await showAlert(tr(settings.language, 'Message deleted.', 'Nachricht gelöscht.'), tr(settings.language, 'Success', 'Erfolg'));
     } catch (e) {
       console.error("Error deleting message:", e);
-      await showAlert('Fehler beim Löschen der Nachricht.', 'Fehler');
+      await showAlert(tr(settings.language, 'Error deleting message.', 'Fehler beim Löschen der Nachricht.'), tr(settings.language, 'Error', 'Fehler'));
     }
   };
 
@@ -185,20 +188,20 @@ export function AdminPage() {
 
   const handleRetranslate = async (ann: Announcement) => {
     const confirmed = await showConfirm(
-      'Möchtest du diese Ankündigung wirklich erneut in alle Sprachen übersetzen lassen?',
-      'Ankündigung neu übersetzen',
-      'Neu übersetzen'
+      tr(settings.language, 'Are you sure you want to retranslate this announcement into all languages?', 'Möchtest du diese Ankündigung wirklich erneut in alle Sprachen übersetzen lassen?'),
+      tr(settings.language, 'Retranslate announcement', 'Ankündigung neu übersetzen'),
+      tr(settings.language, 'Retranslate', 'Neu übersetzen')
     );
     if (!confirmed) return;
     
     setIsPublishingAnnouncement(true);
     try {
       await retranslateAnnouncement(ann.id, ann.content.de);
-      await showAlert('Die Ankündigung wurde erfolgreich neu übersetzt!', 'Erfolg');
+      await showAlert(tr(settings.language, 'The announcement was successfully retranslated!', 'Die Ankündigung wurde erfolgreich neu übersetzt!'), tr(settings.language, 'Success', 'Erfolg'));
       loadAnnouncements();
     } catch (err: any) {
       console.error(err);
-      await showAlert('Fehler beim Übersetzen: ' + err.message, 'Fehler');
+      await showAlert(tr(settings.language, 'Error translating: {msg}', 'Fehler beim Übersetzen: {msg}').replace('{msg}', err.message || ''), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setIsPublishingAnnouncement(false);
     }
@@ -220,14 +223,14 @@ export function AdminPage() {
     else if (activeLang === 'es') { currentEs = currentHtml; setHtmlEs(currentHtml); }
 
     if (!currentDe || currentDe === '<p></p>' || currentDe === '<p></p>\n') {
-      await showAlert('Bitte fülle zuerst den deutschen Text aus, bevor du veröffentlichst.', 'Text erforderlich');
+      await showAlert(tr(settings.language, 'Please fill in the German text first before publishing.', 'Bitte fülle zuerst den deutschen Text aus, bevor du veröffentlichst.'), tr(settings.language, 'Text required', 'Text erforderlich'));
       return;
     }
     
     const confirmed = await showConfirm(
-      'Möchtest du die Ankündigung jetzt veröffentlichen? Fehlende Übersetzungen werden automatisch per Gemini-KI generiert.',
-      'Ankündigung veröffentlichen',
-      'Jetzt veröffentlichen'
+      tr(settings.language, 'Publish the announcement now? Missing translations will be generated automatically via Gemini AI.', 'Möchtest du die Ankündigung jetzt veröffentlichen? Fehlende Übersetzungen werden automatisch per Gemini-KI generiert.'),
+      tr(settings.language, 'Publish announcement', 'Ankündigung veröffentlichen'),
+      tr(settings.language, 'Publish now', 'Jetzt veröffentlichen')
     );
     if (!confirmed) {
       return;
@@ -254,7 +257,10 @@ export function AdminPage() {
           if (translations.es) es = translations.es;
         } catch (aiErr: any) {
           console.error("AI Translation failed during publish:", aiErr);
-          await showAlert(`KI-Übersetzung fehlgeschlagen: ${aiErr.message}. Die Ankündigung wird nur auf Deutsch (oder mit bestehenden Texten) veröffentlicht.`, 'Hinweis');
+          await showAlert(
+            tr(settings.language, 'AI translation failed: {msg}. The announcement will be published in German (or with existing texts) only.', 'KI-Übersetzung fehlgeschlagen: {msg}. Die Ankündigung wird nur auf Deutsch (oder mit bestehenden Texten) veröffentlicht.').replace('{msg}', aiErr.message || ''),
+            tr(settings.language, 'Notice', 'Hinweis')
+          );
           en = en || currentDe;
           fr = fr || currentDe;
           es = es || currentDe;
@@ -279,10 +285,10 @@ export function AdminPage() {
       const all = await fetchAnnouncements();
       setAnnouncements(all);
       
-      await showAlert('Die Ankündigung wurde erfolgreich veröffentlicht!', 'Erfolg');
+      await showAlert(tr(settings.language, 'The announcement was published successfully!', 'Die Ankündigung wurde erfolgreich veröffentlicht!'), tr(settings.language, 'Success', 'Erfolg'));
     } catch (err: any) {
       console.error(err);
-      await showAlert('Fehler: ' + err.message, 'Fehler');
+      await showAlert(tr(settings.language, 'Error: {msg}', 'Fehler: {msg}').replace('{msg}', err.message || ''), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setIsPublishingAnnouncement(false);
     }
@@ -295,10 +301,10 @@ export function AdminPage() {
       const response = await testGeminiConnection();
       setTestResult({ 
         success: true, 
-        message: `Erfolg! Gemini hat geantwortet: "${response}"` 
+        message: tr(settings.language, 'Success! Gemini responded: "{response}"', 'Erfolg! Gemini hat geantwortet: "{response}"').replace('{response}', response)
       });
     } catch (err: any) {
-      setTestResult({ success: false, message: `Fehler: ${err.message}` });
+      setTestResult({ success: false, message: tr(settings.language, 'Error: {msg}', 'Fehler: {msg}').replace('{msg}', err.message || '') });
     } finally {
       setIsTestingAI(false);
     }
@@ -306,18 +312,18 @@ export function AdminPage() {
 
   const handleDeleteAnnouncement = async (id: string) => {
     const confirmed = await showConfirm(
-      'Möchtest du diese Ankündigung wirklich unwiderruflich löschen?',
-      'Ankündigung löschen',
-      'Löschen'
+      tr(settings.language, 'Are you sure you want to permanently delete this announcement?', 'Möchtest du diese Ankündigung wirklich unwiderruflich löschen?'),
+      tr(settings.language, 'Delete announcement', 'Ankündigung löschen'),
+      tr(settings.language, 'Delete', 'Löschen')
     );
     if (!confirmed) return;
     try {
       await deleteDoc(doc(db, 'announcements', id));
       setAnnouncements(prev => prev.filter(a => a.id !== id));
-      await showAlert('Die Ankündigung wurde gelöscht.', 'Erfolg');
+      await showAlert(tr(settings.language, 'The announcement has been deleted.', 'Die Ankündigung wurde gelöscht.'), tr(settings.language, 'Success', 'Erfolg'));
     } catch (err) {
       console.error(err);
-      await showAlert('Fehler beim Löschen der Ankündigung.', 'Fehler');
+      await showAlert(tr(settings.language, 'Error deleting announcement.', 'Fehler beim Löschen der Ankündigung.'), tr(settings.language, 'Error', 'Fehler'));
     }
   };
 
@@ -328,7 +334,7 @@ export function AdminPage() {
   const [htmlEs, setHtmlEs] = useState('');
 
   const editor = useEditor({
-    extensions: [StarterKit, Underline, Placeholder.configure({ placeholder: 'Inhalt der Ankündigung schreiben...' })],
+    extensions: [StarterKit, Underline, Placeholder.configure({ placeholder: tr(settings.language, 'Write announcement content...', 'Inhalt der Ankündigung schreiben...') })],
     editorProps: {
       attributes: {
         class: `prose prose-sm ${isDark ? 'prose-invert' : ''} max-w-none focus:outline-none min-h-[300px] px-8 py-6 font-medium leading-relaxed`,
@@ -404,7 +410,7 @@ export function AdminPage() {
       setSources(data);
     } catch (e) {
       console.error(e);
-      await showAlert('Fehler beim Laden der Quellen. Hast du Administrator-Rechte?', 'Zugriffsfehler');
+      await showAlert(tr(settings.language, 'Error loading sources. Do you have administrator permissions?', 'Fehler beim Laden der Quellen. Hast du Administrator-Rechte?'), tr(settings.language, 'Access error', 'Zugriffsfehler'));
     } finally {
       setLoading(false);
     }
@@ -414,21 +420,95 @@ export function AdminPage() {
     setIsSyncing(true);
     try {
       const addedCount = await generateDefaultSources();
-      await showAlert(`${addedCount} neue Standard-Quellen wurden erfolgreich hinzugefügt und bestehende Einträge wurden aktualisiert!`, 'Synchronisation erfolgreich');
+      await showAlert(tr(settings.language, '{count} new default sources were added successfully and existing entries were updated!', '{count} neue Standard-Quellen wurden erfolgreich hinzugefügt und bestehende Einträge wurden aktualisiert!').replace('{count}', String(addedCount)), tr(settings.language, 'Sync successful', 'Synchronisation erfolgreich'));
       fetchSources(typeFilter);
     } catch (e: any) {
       console.error(e);
-      await showAlert('Fehler bei der Synchronisation: ' + e.message, 'Fehler');
+      await showAlert(tr(settings.language, 'Sync error: {msg}', 'Fehler bei der Synchronisation: {msg}').replace('{msg}', e.message || ''), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setIsSyncing(false);
     }
   };
 
+  const handleImportMikeStreetyCatalog = async () => {
+    const confirmed = await showConfirm(
+      tr(settings.language, 'Do you want to import all 6,631 feeds and podcasts from Mike Streety into the Firestore database (publicSources)? Existing sources will be updated.', 'Möchtest du alle 6.631 Feeds und Podcasts von Mike Streety in die Firestore-Datenbank (publicSources) importieren? Bereits vorhandene Quellen werden aktualisiert.'),
+      tr(settings.language, 'Import Mike Streety catalog', 'Mike Streety Katalog importieren'),
+      tr(settings.language, 'Import now', 'Jetzt importieren')
+    );
+    if (!confirmed) return;
+
+    setIsImportingCatalog(true);
+    setCatalogImportProgress({ current: 0, total: 6631, percent: 0 });
+
+    try {
+      const catalogModule = await import('../../data/externalCatalog.json');
+      const allItems: any[] = catalogModule.default || catalogModule;
+
+      const total = allItems.length;
+      let addedCount = 0;
+      let batch = writeBatch(db);
+      let batchCount = 0;
+
+      for (let i = 0; i < total; i++) {
+        const item = allItems[i];
+        if (!item || !item.url) continue;
+
+        const docId = `ext-${item.type || 'src'}-${encodeURIComponent(item.url).replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 100)}`;
+        const docRef = doc(db, 'publicSources', docId);
+
+        batch.set(docRef, {
+          title: item.title,
+          url: item.url,
+          htmlUrl: item.htmlUrl || null,
+          description: item.description || null,
+          category: item.category || 'Allgemein',
+          type: item.type || 'feeds',
+          language: item.language || 'en',
+          imageUrl: item.imageUrl || null,
+          faviconUrl: item.faviconUrl || null,
+          sourceOrigin: 'subscribeto.mikestreety.co.uk',
+          createdAt: new Date().toISOString()
+        }, { merge: true });
+
+        batchCount++;
+        addedCount++;
+
+        if (batchCount >= 400) {
+          await batch.commit();
+          batch = writeBatch(db);
+          batchCount = 0;
+          const currentProgress = i + 1;
+          setCatalogImportProgress({
+            current: currentProgress,
+            total,
+            percent: Math.round((currentProgress / total) * 100)
+          });
+        }
+      }
+
+      if (batchCount > 0) {
+        await batch.commit();
+      }
+
+      setCatalogImportProgress(null);
+      await showAlert(tr(settings.language, 'Success! {count} sources have been transferred to the Firestore database.', 'Erfolgreich! {count} Quellen wurden in die Firestore-Datenbank übertragen.').replace('{count}', String(addedCount)), tr(settings.language, 'Import complete', 'Import abgeschlossen'));
+      fetchSources(typeFilter);
+    } catch (e: any) {
+      console.error("Catalog import error:", e);
+      setCatalogImportProgress(null);
+      await showAlert(tr(settings.language, 'Error importing: {msg}', 'Fehler beim Importieren: {msg}').replace('{msg}', e.message || String(e)), tr(settings.language, 'Error', 'Fehler'));
+    } finally {
+      setIsImportingCatalog(false);
+      setCatalogImportProgress(null);
+    }
+  };
+
   const handleCleanupSources = async () => {
     const confirmed = await showConfirm(
-      "Bist du sicher, dass du alle fehlerhaften Quellen aus der Datenbank löschen möchtest? Dies überprüft alle Quellen und entfernt diejenigen, die nicht erreichbar sind oder Fehler (wie 404) zurückgeben.",
-      "Datenbank bereinigen",
-      "Jetzt bereinigen"
+      tr(settings.language, 'Are you sure you want to delete all broken sources from the database? This checks all sources and removes those that are unreachable or return errors (like 404).', 'Bist du sicher, dass du alle fehlerhaften Quellen aus der Datenbank löschen möchtest? Dies überprüft alle Quellen und entfernt diejenigen, die nicht erreichbar sind oder Fehler (wie 404) zurückgeben.'),
+      tr(settings.language, 'Clean up database', 'Datenbank bereinigen'),
+      tr(settings.language, 'Clean up now', 'Jetzt bereinigen')
     );
     if (!confirmed) {
       return;
@@ -444,19 +524,19 @@ export function AdminPage() {
       });
       
       if (!response.ok) {
-        throw new Error(`Server-Fehler: ${response.status}`);
+        throw new Error(tr(settings.language, 'Server error: {status}', 'Server-Fehler: {status}').replace('{status}', String(response.status)));
       }
       
       const data = await response.json();
       if (data.success) {
-        await showAlert(data.message || `${data.deletedCount} fehlerhafte Quellen wurden gelöscht.`, 'Bereinigung abgeschlossen');
+        await showAlert(data.message || tr(settings.language, '{count} broken sources were deleted.', '{count} fehlerhafte Quellen wurden gelöscht.').replace('{count}', String(data.deletedCount || 0)), tr(settings.language, 'Cleanup complete', 'Bereinigung abgeschlossen'));
         fetchSources(typeFilter); // reload list
       } else {
-        await showAlert(`Fehler: ${data.message || 'Unbekannter Fehler'}`, 'Fehler');
+        await showAlert(tr(settings.language, 'Error: {msg}', 'Fehler: {msg}').replace('{msg}', data.message || tr(settings.language, 'Unknown error', 'Unbekannter Fehler')), tr(settings.language, 'Error', 'Fehler'));
       }
     } catch (e: any) {
       console.error(e);
-      await showAlert('Fehler bei der Datenbank-Bereinigung: ' + e.message, 'Fehler');
+      await showAlert(tr(settings.language, 'Error during database cleanup: {msg}', 'Fehler bei der Datenbank-Bereinigung: {msg}').replace('{msg}', e.message || ''), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setIsCleaning(false);
     }
@@ -487,7 +567,7 @@ export function AdminPage() {
       setEditFile(null);
     } catch (err: any) {
       console.error(err);
-      await showAlert(`Fehler beim Hinzufügen der Quelle: ${err.message || 'Unbekannter Fehler'}`, 'Fehler');
+      await showAlert(tr(settings.language, 'Error adding source: {msg}', 'Fehler beim Hinzufügen der Quelle: {msg}').replace('{msg}', err.message || tr(settings.language, 'Unknown error', 'Unbekannter Fehler')), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setEditUploading(false);
     }
@@ -583,10 +663,10 @@ export function AdminPage() {
       
       setEditingSource(null);
       setEditFile(null);
-      await showAlert('Die Quelle und das Cover wurden erfolgreich aktualisiert.', 'Erfolg');
+      await showAlert(tr(settings.language, 'The source and cover have been updated successfully.', 'Die Quelle und das Cover wurden erfolgreich aktualisiert.'), tr(settings.language, 'Success', 'Erfolg'));
     } catch (err: any) {
       console.error(err);
-      await showAlert(`Fehler beim Speichern der Quelle: ${err.message || 'Unbekannter Fehler'}`, 'Fehler');
+      await showAlert(tr(settings.language, 'Error saving source: {msg}', 'Fehler beim Speichern der Quelle: {msg}').replace('{msg}', err.message || tr(settings.language, 'Unknown error', 'Unbekannter Fehler')), tr(settings.language, 'Error', 'Fehler'));
     } finally {
       setEditUploading(false);
     }
@@ -595,9 +675,9 @@ export function AdminPage() {
   const handleDelete = async (id: string) => {
     const sourceToDelete = sources.find(s => s.id === id);
     const confirmed = await showConfirm(
-      'Möchtest du diese Quelle wirklich dauerhaft aus der globalen Datenbank löschen?',
-      'Quelle löschen',
-      'Löschen'
+      tr(settings.language, 'Are you sure you want to permanently delete this source from the global database?', 'Möchtest du diese Quelle wirklich dauerhaft aus der globalen Datenbank löschen?'),
+      tr(settings.language, 'Delete source', 'Quelle löschen'),
+      tr(settings.language, 'Delete', 'Löschen')
     );
     if (!confirmed) return;
     try {
@@ -630,10 +710,10 @@ export function AdminPage() {
         }
       } catch (_) {}
 
-      await showAlert('Die Quelle wurde dauerhaft gelöscht.', 'Erfolg');
+      await showAlert(tr(settings.language, 'The source was deleted permanently.', 'Die Quelle wurde dauerhaft gelöscht.'), tr(settings.language, 'Success', 'Erfolg'));
     } catch (e) {
       console.error(e);
-      await showAlert('Fehler beim Löschen der Quelle.', 'Fehler');
+      await showAlert(tr(settings.language, 'Error deleting source.', 'Fehler beim Löschen der Quelle.'), tr(settings.language, 'Error', 'Fehler'));
     }
   };
 
@@ -663,8 +743,8 @@ export function AdminPage() {
     return (
       <div className="flex-1 p-6 md:p-8 flex items-center justify-center">
         <div className={`p-8 text-center rounded-2xl border max-w-md w-full ${isDark ? 'border-red-500/30 bg-red-500/10' : 'border-red-200 bg-red-50'}`}>
-          <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-red-400' : 'text-red-600'}`}>Zugriff verweigert</h2>
-          <p className={isDark ? 'text-white/70' : 'text-gray-600'}>Dir fehlen die nötigen Administrator-Rechte, um diese Seite zu sehen.</p>
+          <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-red-400' : 'text-red-600'}`}>{tr(settings.language, 'Access denied', 'Zugriff verweigert')}</h2>
+          <p className={isDark ? 'text-white/70' : 'text-gray-600'}>{tr(settings.language, 'You lack the necessary administrator permissions to view this page.', 'Dir fehlen die nötigen Administrator-Rechte, um diese Seite zu sehen.')}</p>
         </div>
       </div>
     );
@@ -678,13 +758,13 @@ export function AdminPage() {
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3 text-red-500 font-bold text-lg">
                 <AlertTriangle className="w-6 h-6" />
-                <h2>System Warnungen ({alerts.length})</h2>
+                <h2>{tr(settings.language, 'System warnings', 'System Warnungen')} ({alerts.length})</h2>
               </div>
               <button 
                 onClick={clearAlerts}
                 className="text-sm bg-red-500/20 text-red-600 dark:text-red-400 font-bold px-3 py-1.5 rounded-lg hover:bg-red-500/30 transition-colors"
               >
-                Alle Leeren
+                {tr(settings.language, 'Clear all', 'Alle Leeren')}
               </button>
             </div>
             <div className="space-y-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
@@ -711,8 +791,8 @@ export function AdminPage() {
                 <Megaphone className="w-5 h-5 text-orange-500" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">Neuigkeiten & Informationstafel</h2>
-                <p className="text-xs opacity-50 font-bold uppercase tracking-widest">Wird automatisch in alle Sprachen übersetzt</p>
+                <h2 className="text-xl font-bold">{tr(settings.language, 'News & Bulletin Board', 'Neuigkeiten & Informationstafel')}</h2>
+                <p className="text-xs opacity-50 font-bold uppercase tracking-widest">{tr(settings.language, 'Automatically translated into all languages', 'Wird automatisch in alle Sprachen übersetzt')}</p>
               </div>
             </div>
             
@@ -747,8 +827,8 @@ export function AdminPage() {
                         <Megaphone className="w-6 h-6 text-orange-500" />
                       </div>
                       <div>
-                        <h2 className="text-2xl font-black uppercase tracking-tight">Neuigkeiten & Updates</h2>
-                        <p className="text-xs opacity-50 font-bold uppercase tracking-widest">Was gibt's neues bei RSSer?</p>
+                        <h2 className="text-2xl font-black uppercase tracking-tight">{tr(settings.language, 'News & Updates', 'Neuigkeiten & Updates')}</h2>
+                        <p className="text-xs opacity-50 font-bold uppercase tracking-widest">{tr(settings.language, "What's new at RSSer?", "Was gibt's neues bei RSSer?")}</p>
                       </div>
                     </div>
                     <div className="p-3 bg-black/5 dark:bg-white/5 rounded-full opacity-30">
@@ -765,7 +845,7 @@ export function AdminPage() {
                   <div className="px-8 pt-6 select-none pointer-events-none flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-orange-500">
                     <Calendar className="w-3 h-3" />
                     <span>
-                      {new Date().toLocaleDateString(activeLang === 'de' ? 'de-DE' : 'en-US', {
+                      {new Date().toLocaleDateString(activeLang === 'de' ? 'de-DE' : activeLang === 'fr' ? 'fr-FR' : activeLang === 'es' ? 'es-ES' : 'en-US', {
                         day: '2-digit',
                         month: 'long',
                         year: 'numeric'
@@ -790,7 +870,7 @@ export function AdminPage() {
                       } disabled:opacity-50`}
                     >
                       {isTestingAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-                      Gemini API testen
+                      {tr(settings.language, 'Test Gemini API', 'Gemini API testen')}
                     </button>
                     {testResult && (
                       <div className={`mt-2 p-3 rounded-xl text-xs max-w-md ${
@@ -799,12 +879,12 @@ export function AdminPage() {
                           : (isDark ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-700')
                       }`}>
                         <p className="font-bold">{testResult.message}</p>
-                        {!testResult.success && (testResult.message.includes("403") || testResult.message.includes("verweigert")) && (
+                        {!testResult.success && (testResult.message.includes("403") || testResult.message.includes("verweigert") || testResult.message.includes("denied")) && (
                           <div className="mt-2 pt-2 border-t border-red-500/20">
-                            <p className="mb-2"><strong>Wichtig:</strong> Ein 403-Fehler bedeutet oft, dass die API-Einschränkungen in der Google Cloud Console den Zugriff verhindern.</p>
+                            <p className="mb-2"><strong>{tr(settings.language, 'Important:', 'Wichtig:')}</strong> {tr(settings.language, 'A 403 error often means that API restrictions in Google Cloud Console are blocking access.', 'Ein 403-Fehler bedeutet oft, dass die API-Einschränkungen in der Google Cloud Console den Zugriff verhindern.')}</p>
                             <ul className="list-disc ml-4 space-y-1 mb-2">
-                              <li>Prüfe, ob die <strong>Generative Language API</strong> aktiviert ist.</li>
-                              <li>Falls der Key eingeschränkt ist, muss <strong>Generative Language API</strong> (nicht nur "Gemini API") erlaubt sein.</li>
+                              <li>{tr(settings.language, 'Check whether the Generative Language API is enabled.', 'Prüfe, ob die Generative Language API aktiviert ist.')}</li>
+                              <li>{tr(settings.language, 'If the key is restricted, the Generative Language API (not only "Gemini API") must be allowed.', 'Falls der Key eingeschränkt ist, muss die Generative Language API (nicht nur "Gemini API") erlaubt sein.')}</li>
                             </ul>
                             <a 
                               href="https://aistudio.google.com/app/apikey" 
@@ -812,9 +892,9 @@ export function AdminPage() {
                               rel="noreferrer"
                               className="inline-flex items-center gap-1 text-blue-500 hover:underline font-bold"
                             >
-                              <RefreshCw className="w-3 h-3" /> Neuen AI Studio Key erstellen
+                              <RefreshCw className="w-3 h-3" /> {tr(settings.language, 'Create new AI Studio key', 'Neuen AI Studio Key erstellen')}
                             </a>
-                            <p className="mt-1 opacity-70">AI Studio Keys haben standardmäßig keine Einschränkungen.</p>
+                            <p className="mt-1 opacity-70">{tr(settings.language, 'AI Studio keys have no restrictions by default.', 'AI Studio Keys haben standardmäßig keine Einschränkungen.')}</p>
                           </div>
                         )}
                       </div>
@@ -831,7 +911,7 @@ export function AdminPage() {
                     ) : (
                       <>
                         <Send className="w-5 h-5" />
-                        ANKÜNDIGUNG VERÖFFENTLICHEN
+                        {tr(settings.language, 'PUBLISH ANNOUNCEMENT', 'ANKÜNDIGUNG VERÖFFENTLICHEN')}
                       </>
                     )}
                   </button>
@@ -845,7 +925,7 @@ export function AdminPage() {
                 } flex flex-col h-full`}>
                   <h3 className="text-sm font-black uppercase tracking-widest mb-6 opacity-50 px-2 flex items-center gap-2">
                     <Megaphone className="w-4 h-4 text-orange-500" />
-                    Bisherige Ankündigungen
+                    {tr(settings.language, 'Previous announcements', 'Bisherige Ankündigungen')}
                   </h3>
                   
                   {announcements.length > 0 ? (
@@ -856,25 +936,25 @@ export function AdminPage() {
                         }`}>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-orange-500 mb-1">
-                              {new Date(ann.createdAt?.seconds * 1000).toLocaleDateString('de-DE')}
+                              {new Date(ann.createdAt?.seconds * 1000).toLocaleDateString(settings.language === 'en' ? 'en-US' : settings.language === 'fr' ? 'fr-FR' : settings.language === 'es' ? 'es-ES' : 'de-DE')}
                             </div>
                             <div 
                               className="text-sm line-clamp-3 opacity-70 prose prose-sm max-w-none dark:prose-invert font-medium leading-relaxed"
-                              dangerouslySetInnerHTML={{ __html: ann.content.de }}
+                              dangerouslySetInnerHTML={{ __html: ann.content[settings.language as 'de' | 'en' | 'fr' | 'es'] || ann.content.de }}
                             />
                           </div>
                           <div className="flex gap-1 shrink-0">
                             <button 
                               onClick={() => handleRetranslate(ann)}
                               className="p-2 hover:bg-orange-500/10 hover:text-orange-500 rounded-lg transition-colors"
-                              title="Neu übersetzen"
+                              title={tr(settings.language, 'Retranslate', 'Neu übersetzen')}
                             >
                               <RefreshCw className="w-4 h-4" />
                             </button>
                             <button 
                               onClick={() => handleDeleteAnnouncement(ann.id)}
                               className="p-2 hover:bg-red-500/10 hover:text-red-500 rounded-lg transition-colors"
-                              title="Löschen"
+                              title={tr(settings.language, 'Delete', 'Löschen')}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -885,7 +965,7 @@ export function AdminPage() {
                   ) : (
                     <div className="py-12 text-center opacity-40">
                       <Megaphone className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                      <p className="text-sm font-bold">Noch keine Ankündigungen veröffentlicht.</p>
+                      <p className="text-sm font-bold">{tr(settings.language, 'No announcements published yet.', 'Noch keine Ankündigungen veröffentlicht.')}</p>
                     </div>
                   )}
                 </div>
@@ -902,9 +982,11 @@ export function AdminPage() {
                     <Mail className="w-6 h-6 text-emerald-500" />
                   </div>
                   <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Support-Anfragen & Nutzerwünsche</h1>
+                    <h1 className="text-2xl font-bold tracking-tight">{tr(settings.language, 'Support Requests & User Wishes', 'Support-Anfragen & Nutzerwünsche')}</h1>
                     <p className="text-xs sm:text-sm opacity-60">
-                      Nachrichten aus den Formularen (gehen direkt an <span className="font-semibold text-emerald-500">hj.wuethrich@gmail.com</span> und werden hier gespeichert)
+                      {tr(settings.language, 'Messages from the forms (sent directly to {email} and saved here)', 'Nachrichten aus den Formularen (gehen direkt an {email} und werden hier gespeichert)').split('{email}')[0]}
+                      <span className="font-semibold text-emerald-500">hj.wuethrich@gmail.com</span>
+                      {tr(settings.language, 'Messages from the forms (sent directly to {email} and saved here)', 'Nachrichten aus den Formularen (gehen direkt an {email} und werden hier gespeichert)').split('{email}')[1] || ''}
                     </p>
                   </div>
                 </div>
@@ -918,7 +1000,7 @@ export function AdminPage() {
                     }`}
                   >
                     <RefreshCw className={`w-4 h-4 ${loadingMessages ? 'animate-spin' : ''}`} />
-                    <span>Aktualisieren</span>
+                    <span>{tr(settings.language, 'Refresh', 'Aktualisieren')}</span>
                   </button>
                 </div>
               </div>
@@ -933,7 +1015,7 @@ export function AdminPage() {
                       : isDark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                 >
-                  Alle ({messages.length})
+                  {tr(settings.language, 'All', 'Alle')} ({messages.length})
                 </button>
                 <button
                   onClick={() => setMessageFilter('support')}
@@ -953,7 +1035,7 @@ export function AdminPage() {
                       : isDark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                 >
-                  Wünsche ({messages.filter(m => m.type === 'wishes').length})
+                  {tr(settings.language, 'Wishes', 'Wünsche')} ({messages.filter(m => m.type === 'wishes').length})
                 </button>
                 <button
                   onClick={() => setMessageFilter('newsletter')}
@@ -971,13 +1053,13 @@ export function AdminPage() {
               {loadingMessages ? (
                 <div className="py-20 flex flex-col items-center justify-center text-center opacity-60">
                   <Loader2 className="w-8 h-8 animate-spin text-emerald-500 mb-3" />
-                  <p className="text-sm font-medium">Nachrichten werden geladen...</p>
+                  <p className="text-sm font-medium">{tr(settings.language, 'Loading messages...', 'Nachrichten werden geladen...')}</p>
                 </div>
               ) : messages.filter(m => messageFilter === 'all' || m.type === messageFilter).length === 0 ? (
                 <div className="py-20 text-center opacity-40">
                   <Mail className="w-14 h-14 mx-auto mb-4 opacity-50" />
-                  <p className="text-base font-bold">Keine Nachrichten vorhanden</p>
-                  <p className="text-xs mt-1">Eingereichte Support-Tickets oder Wünsche erscheinen automatisch hier.</p>
+                  <p className="text-base font-bold">{tr(settings.language, 'No messages available', 'Keine Nachrichten vorhanden')}</p>
+                  <p className="text-xs mt-1">{tr(settings.language, 'Submitted support tickets or wishes will appear here automatically.', 'Eingereichte Support-Tickets oder Wünsche erscheinen automatisch hier.')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1013,13 +1095,13 @@ export function AdminPage() {
                                     : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
                                 }`}
                               >
-                                {isSupport ? 'Support' : isNewsletter ? 'Newsletter' : 'Wunsch'}
+                                {isSupport ? 'Support' : isNewsletter ? 'Newsletter' : tr(settings.language, 'Wish', 'Wunsch')}
                               </span>
 
                               {/* Status Badge */}
                               <button
                                 onClick={() => handleToggleMessageStatus(msg.id, status)}
-                                title="Klicken zum Ändern des Status"
+                                title={tr(settings.language, 'Click to change status', 'Klicken zum Ändern des Status')}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-transform active:scale-95 flex items-center gap-1 ${
                                   status === 'new'
                                     ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
@@ -1029,7 +1111,7 @@ export function AdminPage() {
                                 }`}
                               >
                                 {status === 'new' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
-                                <span>{status === 'new' ? 'Neu' : status === 'read' ? 'Gelesen' : 'Erledigt'}</span>
+                                <span>{status === 'new' ? tr(settings.language, 'New', 'Neu') : status === 'read' ? tr(settings.language, 'Read', 'Gelesen') : tr(settings.language, 'Resolved', 'Erledigt')}</span>
                               </button>
 
                               {/* Timestamp */}
@@ -1041,16 +1123,16 @@ export function AdminPage() {
                             {/* Actions Header */}
                             <div className="flex items-center gap-2">
                               <a
-                                href={`mailto:${msg.userEmail}?subject=Re: RSSer ${isSupport ? 'Support' : isNewsletter ? 'Newsletter' : 'Funktionswunsch'}&body=Hallo,%0A%0AVielen Dank für dein Interesse an RSSer!%0A%0A`}
+                                href={`mailto:${msg.userEmail}?subject=Re: RSSer ${isSupport ? 'Support' : isNewsletter ? 'Newsletter' : tr(settings.language, 'Feature Request', 'Funktionswunsch')}&body=${encodeURIComponent(tr(settings.language, 'Hello,\n\nThank you for your interest in RSSer!\n\n', 'Hallo,\n\nVielen Dank für dein Interesse an RSSer!\n\n'))}`}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
                               >
                                 <Reply className="w-3.5 h-3.5" />
-                                <span>Antworten</span>
+                                <span>{tr(settings.language, 'Reply', 'Antworten')}</span>
                               </a>
                               <button
                                 onClick={() => handleDeleteMessage(msg.id)}
                                 className="p-1.5 hover:bg-rose-500/10 hover:text-rose-500 rounded-lg transition-colors opacity-70 hover:opacity-100"
-                                title="Nachricht löschen"
+                                title={tr(settings.language, 'Delete message', 'Nachricht löschen')}
                               >
                                 <Trash2 className="w-4 h-4 text-rose-500" />
                               </button>
@@ -1059,7 +1141,7 @@ export function AdminPage() {
 
                           {/* Sender details */}
                           <div className="mb-3 flex items-center gap-2">
-                            <span className="text-xs opacity-50 font-bold uppercase tracking-wider">Absender:</span>
+                            <span className="text-xs opacity-50 font-bold uppercase tracking-wider">{tr(settings.language, 'Sender:', 'Absender:')}</span>
                             <a
                               href={`mailto:${msg.userEmail}`}
                               className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
@@ -1086,21 +1168,44 @@ export function AdminPage() {
         ) : (
           <>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-              <h1 className="text-2xl font-bold">Globale Datenbank Verwaltung</h1>
-              <div className="flex flex-wrap gap-3">
+              <h1 className="text-2xl font-bold">{tr(settings.language, 'Global Database Management', 'Globale Datenbank Verwaltung')}</h1>
+              <div className="flex flex-wrap gap-2.5">
+                <button 
+                  onClick={handleImportMikeStreetyCatalog}
+                  disabled={isImportingCatalog || isCleaning || isSyncing}
+                  className="flex items-center gap-2 px-3.5 py-2 bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  title={tr(settings.language, 'Imports all 6,631 feeds & podcasts from subscribeto.mikestreety.co.uk into Firestore', 'Importiert alle 6.631 Feeds & Podcasts aus subscribeto.mikestreety.co.uk in Firestore')}
+                >
+                  {isImportingCatalog ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  {isImportingCatalog 
+                    ? tr(settings.language, 'Importing ({percent}% - {current}/{total})...', 'Importiere ({percent}% - {current}/{total})...')
+                        .replace('{percent}', String(catalogImportProgress?.percent ?? 0))
+                        .replace('{current}', String(catalogImportProgress?.current ?? 0))
+                        .replace('{total}', String(catalogImportProgress?.total ?? 6631))
+                    : tr(settings.language, 'Import Mike Streety (6,631) to DB', 'Mike Streety (6.631) in DB importieren')}
+                </button>
+                <button 
+                  onClick={handleSyncDefaultSources}
+                  disabled={isSyncing || isImportingCatalog || isCleaning}
+                  className="flex items-center gap-2 px-3.5 py-2 bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  title={tr(settings.language, 'Synchronizes curated default sources', 'Synchronisiert die kuratierten Standard-Quellen')}
+                >
+                  {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                  {tr(settings.language, 'Default Sources Sync', 'Standard-Quellen Sync')}
+                </button>
                 <button 
                   onClick={handleCleanupSources}
-                  disabled={isCleaning}
-                  className="flex items-center gap-2 px-4 py-2 bg-rose-600/10 hover:bg-rose-600/20 text-rose-500 border border-rose-500/20 rounded-xl font-bold transition-colors disabled:opacity-50"
+                  disabled={isCleaning || isImportingCatalog || isSyncing}
+                  className="flex items-center gap-2 px-3.5 py-2 bg-rose-600/10 hover:bg-rose-600/20 text-rose-500 border border-rose-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isCleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  DB Aufräumen
+                  {tr(settings.language, 'Clean up DB', 'DB Aufräumen')}
                 </button>
                 <button 
                   onClick={() => { setIsAddingSource(true); setEditingSource({ type: typeFilter }); }}
-                  className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
                 >
-                  Neue Quelle hinzufügen
+                  {tr(settings.language, 'Add new source', 'Neue Quelle hinzufügen')}
                 </button>
               </div>
             </div>
@@ -1111,7 +1216,7 @@ export function AdminPage() {
                   <Search className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 ${isDark ? 'text-white/40' : 'text-gray-400'}`} />
                   <input 
                     type="text"
-                    placeholder="Suchen nach Titel, URL..."
+                    placeholder={tr(settings.language, 'Search by title, URL...', 'Suchen nach Titel, URL...')}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     className={`w-full pl-12 pr-4 py-3 rounded-xl border ${isDark ? 'bg-neutral-900 border-white/10 focus:border-orange-500' : 'bg-white border-gray-200 focus:border-orange-500'} transition-colors outline-none`}
@@ -1125,7 +1230,7 @@ export function AdminPage() {
                       onChange={e => setCategoryFilter(e.target.value)}
                       className={`pl-4 pr-10 py-3 rounded-xl border appearance-none ${isDark ? 'bg-neutral-900 border-white/10 text-white' : 'bg-white border-gray-200 text-gray-900'} focus:border-orange-500 outline-none transition-colors min-w-[160px]`}
                     >
-                      <option value="">Alle Kategorien</option>
+                      <option value="">{tr(settings.language, 'All categories', 'Alle Kategorien')}</option>
                       {(typeFilter === 'radio' ? ['Pop', '60s', '70s', '80s', '90s', 'Game Music', 'Black', 'Rock', 'Heavy Metal', 'Relax', 'KPop', 'Nachrichten', 'Klassik', 'Dance / Electronic', 'Hip Hop', 'Jazz', 'Country', 'Volksmusik', 'Rap', 'Schlager', 'Techno'] : FEED_CATEGORIES).map(cat => (
                         <option key={cat} value={cat}>{t('cat-' + cat, cat)}</option>
                       ))}
@@ -1139,7 +1244,7 @@ export function AdminPage() {
                       onChange={e => setLanguageFilter(e.target.value)}
                       className={`pl-4 pr-10 py-3 rounded-xl border appearance-none ${isDark ? 'bg-neutral-900 border-white/10 text-white' : 'bg-white border-gray-200 text-gray-900'} focus:border-orange-500 outline-none transition-colors min-w-[120px]`}
                     >
-                      <option value="">Alle Sprachen</option>
+                      <option value="">{tr(settings.language, 'All languages', 'Alle Sprachen')}</option>
                       <option value="de">Deutsch</option>
                       <option value="en">English</option>
                       <option value="fr">Français</option>
@@ -1152,7 +1257,7 @@ export function AdminPage() {
             </div>
 
             <div className="mb-4 font-medium text-sm text-gray-500">
-              {filteredSources.length} Einträge gefunden
+              {tr(settings.language, '{count} entries found', '{count} Einträge gefunden').replace('{count}', String(filteredSources.length))}
             </div>
 
             <div className={`grid gap-4 ${
@@ -1176,15 +1281,15 @@ export function AdminPage() {
                       isDark ? 'border-white/10 bg-neutral-900/55 hover:bg-neutral-800/85 hover:border-white/25 dark:backdrop-blur-sm' : 'border-gray-200 bg-white/70 hover:bg-white/85 shadow-sm backdrop-blur-sm'
                     }`}>
                       <div className="absolute top-2 right-2 flex gap-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => setEditingSource(source)} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-white' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-black'} backdrop-blur-sm transition-all`} title="Bearbeiten">
+                        <button onClick={() => setEditingSource(source)} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-white' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-black'} backdrop-blur-sm transition-all`} title={tr(settings.language, 'Edit', 'Bearbeiten')}>
                           <Edit3 className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDelete(source.id)} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-red-400' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-red-500'} backdrop-blur-sm transition-all`} title="Löschen">
+                        <button onClick={() => handleDelete(source.id)} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-red-400' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-red-500'} backdrop-blur-sm transition-all`} title={tr(settings.language, 'Delete', 'Löschen')}>
                           ✕
                         </button>
                       </div>
                       <div className="absolute top-2 left-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => setPlayingAudio({ title: source.title || 'Preview', url: source.url, feedTitle: source.title || 'Preview', imageUrl: displayImage })} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-orange-400' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-orange-500'} backdrop-blur-sm transition-all`} title="Vorschau abspielen">
+                        <button onClick={() => setPlayingAudio({ title: source.title || 'Preview', url: source.url, feedTitle: source.title || 'Preview', imageUrl: displayImage })} className={`p-1.5 rounded-full ${isDark ? 'bg-black/40 hover:bg-black/60 text-white/70 hover:text-orange-400' : 'bg-white/80 hover:bg-white text-gray-500 hover:text-orange-500'} backdrop-blur-sm transition-all`} title={tr(settings.language, 'Play preview', 'Vorschau abspielen')}>
                           <Play className="w-4 h-4 ml-0.5" />
                         </button>
                       </div>
@@ -1219,7 +1324,7 @@ export function AdminPage() {
                         <div className="flex items-center gap-2 mb-2">
                           <span className={`text-[10px] font-bold uppercase tracking-wider ${source.type === 'radio' ? 'text-blue-500 dark:text-blue-400' : 'text-purple-600 dark:text-purple-400'}`}>{source.category}</span>
                         </div>
-                        <h3 className="font-bold text-[15px] leading-tight mb-1 line-clamp-2">{source.title || 'Ohne Titel'}</h3>
+                        <h3 className="font-bold text-[15px] leading-tight mb-1 line-clamp-2">{source.title || tr(settings.language, 'Untitled', 'Ohne Titel')}</h3>
                         <p className={`text-[11px] opacity-60 line-clamp-1 mt-auto`}>{domain || source.url}</p>
                       </div>
                     </div>
@@ -1259,16 +1364,16 @@ export function AdminPage() {
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{source.category || source.type}</span>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{source.category ? t('cat-' + source.category, source.category) : source.type}</span>
                       </div>
-                      <h3 className="font-bold text-sm truncate">{source.title || 'Ohne Titel'}</h3>
+                      <h3 className="font-bold text-sm truncate">{source.title || tr(settings.language, 'Untitled', 'Ohne Titel')}</h3>
                       <p className={`text-xs truncate ${isDark ? 'text-white/40' : 'text-gray-400'}`}>{domain || source.url}</p>
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={() => setEditingSource(source)} className={`p-2 rounded-lg text-gray-500 hover:bg-black/5 dark:hover:bg-white/5 transition-colors bg-black/5 dark:bg-white/5 shrink-0`} style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Bearbeiten">
+                      <button onClick={() => setEditingSource(source)} className={`p-2 rounded-lg text-gray-500 hover:bg-black/5 dark:hover:bg-white/5 transition-colors bg-black/5 dark:bg-white/5 shrink-0`} style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={tr(settings.language, 'Edit', 'Bearbeiten')}>
                         <Edit3 className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDelete(source.id)} className={`p-2 rounded-lg text-red-500 hover:bg-red-500/10 transition-colors bg-black/5 dark:bg-white/5 shrink-0`} style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Löschen">
+                      <button onClick={() => handleDelete(source.id)} className={`p-2 rounded-lg text-red-500 hover:bg-red-500/10 transition-colors bg-black/5 dark:bg-white/5 shrink-0`} style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={tr(settings.language, 'Delete', 'Löschen')}>
                         ✕
                       </button>
                     </div>
@@ -1302,7 +1407,7 @@ export function AdminPage() {
                 
                 <form onSubmit={isAddingSource ? handleAddSource : handleSave} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Titel</label>
+                    <label className="block text-sm font-medium mb-1">{tr(settings.language, 'Title', 'Titel')}</label>
                     <input 
                       type="text" 
                       value={editingSource.title || ''} 
@@ -1385,7 +1490,7 @@ export function AdminPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium mb-1">Icon / Logo</label>
+                    <label className="block text-sm font-medium mb-1">{tr(settings.language, 'Icon / Logo', 'Icon / Logo')}</label>
                     <div className="flex items-center gap-4">
                       {(editFile || editingSource.imageUrl) && (
                         <img src={editFile ? URL.createObjectURL(editFile) : editingSource.imageUrl} 
@@ -1404,7 +1509,7 @@ export function AdminPage() {
                         className={`px-4 py-2 cursor-pointer flex items-center gap-2 rounded-lg font-medium transition-colors ${isDark ? 'bg-white/10 hover:bg-white/20' : 'bg-gray-100 hover:bg-gray-200'}`}
                       >
                         <Upload className="w-4 h-4" />
-                        Neues Bild hochladen
+                        {tr(settings.language, 'Upload new image', 'Neues Bild hochladen')}
                       </label>
                     </div>
                   </div>
@@ -1415,7 +1520,7 @@ export function AdminPage() {
                       disabled={editUploading}
                       className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
-                      {editUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Speichern'}
+                      {editUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : tr(settings.language, 'Save', 'Speichern')}
                     </button>
                   </div>
                 </form>
@@ -1423,11 +1528,11 @@ export function AdminPage() {
             ) : (
               <>
                 <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-3xl font-black uppercase tracking-tight">{isAddingSource ? 'Neuer Eintrag' : 'Bearbeiten'}</h2>
+                  <h2 className="text-3xl font-black uppercase tracking-tight">{isAddingSource ? tr(settings.language, 'New entry', 'Neuer Eintrag') : tr(settings.language, 'Edit', 'Bearbeiten')}</h2>
                   <button 
                     onClick={() => { setEditingSource(null); setEditFile(null); setIsAddingSource(false); }} 
                     className="p-2.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-full transition-colors"
-                    aria-label="Close"
+                    aria-label={tr(settings.language, 'Close', 'Schließen')}
                   >
                     <X className="w-6 h-6" />
                   </button>
@@ -1436,7 +1541,7 @@ export function AdminPage() {
                 <form onSubmit={isAddingSource ? handleAddSource : handleSave} className="space-y-6">
                   {editingSource.type !== 'radio' && (
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">Typ</label>
+                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">{tr(settings.language, 'Type', 'Typ')}</label>
                       <div className="relative">
                         <select 
                           value={editingSource.type || 'feeds'} 
@@ -1453,13 +1558,13 @@ export function AdminPage() {
                   )}
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">Titel</label>
+                    <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">{tr(settings.language, 'Title', 'Titel')}</label>
                     <input 
                       type="text" 
                       value={editingSource.title || ''} 
                       onChange={e => setEditingSource({...editingSource, title: e.target.value})}
                       className={`w-full p-4 rounded-2xl border font-bold ${isDark ? 'bg-neutral-800 border-white/10 focus:border-orange-500' : 'bg-gray-50 border-gray-200 focus:border-orange-500'} transition-all outline-none`}
-                      placeholder="Quellen Titel..."
+                      placeholder={tr(settings.language, 'Source title...', 'Quellen Titel...')}
                       required
                     />
                   </div>
@@ -1489,7 +1594,7 @@ export function AdminPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">Sprache</label>
+                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">{tr(settings.language, 'Language', 'Sprache')}</label>
                       <div className="relative">
                         <select 
                           value={editingSource.language || 'de'} 
@@ -1507,7 +1612,7 @@ export function AdminPage() {
 
                     <div>
                       <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2 ml-1">
-                        {editingSource.type === 'radio' ? 'Genre' : 'Kategorie'}
+                        {editingSource.type === 'radio' ? 'Genre' : tr(settings.language, 'Category', 'Kategorie')}
                       </label>
                       <div className="relative">
                         {editingSource.type === 'radio' ? (
@@ -1516,7 +1621,7 @@ export function AdminPage() {
                             onChange={e => setEditingSource({...editingSource, category: e.target.value})}
                             className={`w-full p-4 rounded-2xl border appearance-none font-bold ${isDark ? 'bg-neutral-800 border-white/10 focus:border-orange-500' : 'bg-gray-50 border-gray-200 focus:border-orange-500'} transition-all outline-none`}
                           >
-                            <option value="">Auswählen...</option>
+                            <option value="">{tr(settings.language, 'Please select...', 'Auswählen...')}</option>
                             {['Pop', '60s', '70s', '80s', '90s', 'Game Music', 'Black', 'Rock', 'Heavy Metal', 'Relax', 'KPop', 'Nachrichten', 'Klassik', 'Dance / Electronic', 'Hip Hop', 'Jazz', 'Country', 'Volksmusik', 'Rap', 'Schlager', 'Techno'].map(g => (
                               <option key={g} value={g}>{g === 'Nachrichten' ? t('cat-Nachrichten', 'Nachrichten') : g === 'Klassik' ? t('cat-Klassik', 'Klassik') : g === 'Volksmusik' ? t('cat-Volksmusik', 'Volksmusik') : g === 'Schlager' ? t('cat-Schlager', 'Schlager') : g}</option>
                             ))}
@@ -1527,7 +1632,7 @@ export function AdminPage() {
                             onChange={e => setEditingSource({...editingSource, category: e.target.value})}
                             className={`w-full p-4 rounded-2xl border appearance-none font-bold ${isDark ? 'bg-neutral-800 border-white/10 focus:border-orange-500' : 'bg-gray-50 border-gray-200 focus:border-orange-500'} transition-all outline-none`}
                           >
-                            <option value="" disabled>Wählen...</option>
+                            <option value="" disabled>{tr(settings.language, 'Choose...', 'Wählen...')}</option>
                             {FEED_CATEGORIES.map(cat => (
                               <option key={cat} value={cat}>{t('cat-' + cat, cat)}</option>
                             ))}
@@ -1541,7 +1646,7 @@ export function AdminPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">
-                        {editingSource.type === 'podcasts' ? 'Podcast Cover / Artwork' : 'Icon / Cover-Bild'}
+                        {editingSource.type === 'podcasts' ? tr(settings.language, 'Podcast Cover / Artwork', 'Podcast Cover / Artwork') : tr(settings.language, 'Icon / Cover Image', 'Icon / Cover-Bild')}
                       </label>
                       {(editFile || editingSource.imageUrl) && (
                         <button
@@ -1553,7 +1658,7 @@ export function AdminPage() {
                           className="text-xs text-red-500 hover:text-red-600 flex items-center gap-1 font-semibold"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          Cover entfernen
+                          {tr(settings.language, 'Remove cover', 'Cover entfernen')}
                         </button>
                       )}
                     </div>
@@ -1562,7 +1667,7 @@ export function AdminPage() {
                       {(editFile || editingSource.imageUrl) ? (
                         <img 
                           src={editFile ? URL.createObjectURL(editFile) : editingSource.imageUrl} 
-                          alt="Cover Vorschau" 
+                          alt={tr(settings.language, 'Cover preview', 'Cover Vorschau')} 
                           className="w-16 h-16 rounded-2xl object-cover bg-black/5 dark:bg-white/5 border border-white/10 shadow-lg shrink-0" 
                           referrerPolicy="no-referrer"
                           onError={(e) => {
@@ -1584,7 +1689,7 @@ export function AdminPage() {
                             setEditingSource({ ...editingSource, imageUrl: e.target.value });
                           }}
                           className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium ${isDark ? 'bg-neutral-800 border-white/10 focus:border-orange-500 text-white' : 'bg-gray-50 border-gray-200 focus:border-orange-500 text-gray-800'} transition-all outline-none`}
-                          placeholder="https://... Bild-URL einfügen"
+                          placeholder={tr(settings.language, 'https://... Insert image URL', 'https://... Bild-URL einfügen')}
                         />
                         
                         <div className="flex items-center gap-2">
@@ -1600,7 +1705,7 @@ export function AdminPage() {
                             className={`cursor-pointer px-3 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-all ${isDark ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
                           >
                             <Upload className="w-3.5 h-3.5" />
-                            {editFile ? 'Anderes Bild wählen' : 'Datei hochladen'}
+                            {editFile ? tr(settings.language, 'Choose another image', 'Anderes Bild wählen') : tr(settings.language, 'Upload file', 'Datei hochladen')}
                           </label>
                           <span className="text-[10px] text-gray-400">JPG, PNG, WebP (max 512px)</span>
                         </div>
@@ -1617,7 +1722,7 @@ export function AdminPage() {
                       {editUploading ? <Loader2 className="w-6 h-6 animate-spin" /> : (
                         <>
                           <CheckCheck className="w-6 h-6" />
-                          ÜBERNEHMEN
+                          {tr(settings.language, 'APPLY', 'ÜBERNEHMEN')}
                         </>
                       )}
                     </button>

@@ -1,13 +1,13 @@
 {
   "Privacy Policy": {
     "de": "Datenschutzerklärung",
-    "fr": "politique de confidentialité",
-    "es": "política de privacidad"
+    "fr": "Politique de confidentialité",
+    "es": "Política de privacidad"
   },
   "Imprint": {
     "de": "Impressum",
-    "fr": "Imprimer",
-    "es": "Imprimir"
+    "fr": "Mentions légales",
+    "es": "Aviso legal"
   },
   "Thanks for subscribing!": {
     "de": "Danke für deine Anmeldung!",
@@ -26,18 +26,18 @@
   },
   "YOUR": {
     "de": "DEINE",
-    "fr": "TON",
-    "es": "SU"
+    "fr": "VOTRE",
+    "es": "TU"
   },
   "Feed": {
     "de": "Feed",
-    "fr": "Alimentation",
-    "es": "Alimentar"
+    "fr": "Flux",
+    "es": "Feed"
   },
   "Rules.": {
     "de": "Regeln.",
     "fr": "Règles.",
-    "es": "Normas."
+    "es": "Reglas."
   },
   "Your favorite shows in one place.": {
     "de": "Deine Lieblingsshows an einem Ort.",
@@ -91,8 +91,8 @@
   },
   "RSS is not a relic, but your liberation from the algorithm. Find out how to use courier services for your sources.": {
     "de": "RSS ist kein Relikt, sondern deine Befreiung vom Algorithmus. Erfahre, wie du Kurier-Dienste für deine Quellen nutzt.",
-    "fr": "RSS n'est pas une relique, mais votre libération de l'algorithme. Découvrez comment utiliser les services de messagerie pour vos sources.",
-    "es": "RSS no es una reliquia, sino tu liberación del algoritmo. Descubra cómo utilizar los servicios de mensajería para sus fuentes."
+    "fr": "Le RSS n'est pas une relique, mais votre libération de l'algorithme. Découvrez comment utiliser les flux RSS pour vos sources.",
+    "es": "RSS no es una reliquia, sino tu liberación del algoritmo. Descubre cómo utilizar los servicios de sindicación para tus fuentes."
   },
   "RSSer under construction": {
     "de": "RSSer im Aufbau",
@@ -107,7 +107,7 @@
   "Feed Database": {
     "de": "Feed Datenbank",
     "fr": "Base de données de flux",
-    "es": "Base de datos de alimentación"
+    "es": "Base de datos de feeds"
   },
   "Why RSS is key today": {
     "de": "Warum RSS heutzutage der Schlüssel ist",
@@ -181,28 +181,28 @@
   },
   "Runs on ": {
     "de": "Läuft auf ",
-    "fr": "Fonctionne sur",
-    "es": "Sigue funcionando"
+    "fr": "Fonctionne sur ",
+    "es": "Funciona en "
   },
   "ALL": {
     "de": "ALLEN",
     "fr": "TOUS",
-    "es": "TODO"
+    "es": "TODOS"
   },
   " your devices, always up to date everywhere thanks to ": {
     "de": " deinen Endgeräten, überall aktuell dank ",
-    "fr": "vos appareils, toujours à jour partout grâce à",
-    "es": "tus dispositivos, siempre actualizados en todas partes gracias a"
+    "fr": " vos appareils, toujours à jour partout grâce à ",
+    "es": " tus dispositivos, siempre actualizado en todas partes gracias a "
   },
   " on redundant ": {
     "de": " auf redundanten ",
-    "fr": "en redondance",
-    "es": "en redundante"
+    "fr": " sur des ",
+    "es": " en "
   },
   " servers": {
     "de": " Servern",
-    "fr": "serveurs",
-    "es": "servidores"
+    "fr": " serveurs redondants",
+    "es": " servidores redundantes"
   },
   "Pricing": {
     "de": "Preise",
@@ -285,6 +285,7 @@
     "es": "Descubra nuevas e interesantes fuentes en nuestra colección estructurada."
   },
   "Multilingual": {
+    "de": "Mehrsprachig",
     "fr": "Multilingue",
     "es": "Multilingüe"
   },
@@ -294,8 +295,9 @@
     "es": "Lea y utilice la aplicación en varios idiomas: la plataforma se adapta a usted."
   },
   "Filter": {
-    "fr": "Filtre",
-    "es": "Filtro"
+    "de": "Filter",
+    "fr": "Filtres",
+    "es": "Filtros"
   },
   "Stay in control of your content with precise filter and search features.": {
     "de": "Behalte die Kontrolle über deine Inhalte mit präzisen Filter- und Suchfunktionen.",
@@ -308,6 +310,7 @@
     "es": "Cuadrícula, Revista, Lista"
   },
   "Slideshow": {
+    "de": "Slideshow",
     "fr": "Diaporama",
     "es": "Presentación"
   },
@@ -317,6 +320,7 @@
     "es": "Recuéstese y disfrute de su contenido en el práctico modo de presentación de diapositivas automática."
   },
   "News Hub": {
+    "de": "News Hub",
     "fr": "Centre d'actualités",
     "es": "Centro de noticias"
   },
@@ -326,7 +330,8 @@
     "es": "Reúna todas las transmisiones y noticias importantes sin problemas en un lugar central."
   },
   "Top Lists": {
-    "fr": "Meilleurs listes",
+    "de": "Top-Listen",
+    "fr": "Meilleures listes",
     "es": "Mejores listas"
   },
   "Discover recommendations and the most popular channels from the community.": {
@@ -342,7 +347,7 @@
   "Runs Everywhere": {
     "de": "Läuft überall",
     "fr": "Fonctionne partout",
-    "es": "Corre por todas partes"
+    "es": "Funciona en todas partes"
   },
   "Whether smartphone, tablet, browser, TV, Android, iOS, Mac, Windows or Linux - your app is always there.": {
     "de": "Egal ob Smartphone, Tablet, Browser, TV, Android, iOS, Mac, Windows oder Linux – deine App ist immer da.",
@@ -366,8 +371,8 @@
   },
   "Always with You": {
     "de": "Immer dabei",
-    "fr": "Toujours avec toi",
-    "es": "siempre contigo"
+    "fr": "Toujours avec vous",
+    "es": "Siempre contigo"
   },
   "Synchronized content across all your devices. Your feed is waiting for you.": {
     "de": "Synchronisierte Inhalte über alle deine Geräte hinweg. Dein Feed wartet auf dich.",
@@ -386,8 +391,8 @@
   },
   "Lightning Fast": {
     "de": "Blitzschnell",
-    "fr": "Rapide comme l'éclair",
-    "es": "Rayo rápido"
+    "fr": "Ultra-rapide",
+    "es": "Ultrarrápido"
   },
   "Optimized loading times even with hundreds of feeds.": {
     "de": "Optimierte Ladezeiten selbst bei hunderten von Feeds.",
@@ -406,12 +411,13 @@
   },
   "Control. ": {
     "de": "Kontrolle. ",
-    "fr": "Contrôle.",
-    "es": "Control."
+    "fr": "Contrôle. ",
+    "es": "Control. "
   },
   "Focus": {
-    "fr": "Se concentrer",
-    "es": "Enfocar"
+    "de": "Fokus",
+    "fr": "Concentration",
+    "es": "Enfoque"
   },
   ". Freedom.": {
     "de": ". Freiheit.",
@@ -425,8 +431,8 @@
   },
   "Back to Home": {
     "de": "Zurück zur Startseite",
-    "fr": "Retour à la maison",
-    "es": "Volver a Inicio"
+    "fr": "Retour à l'accueil",
+    "es": "Volver al inicio"
   },
   "MVP & Core Feeds": {
     "de": "MVP & Kern-Feeds",
@@ -471,7 +477,7 @@
   "Content DB": {
     "de": "Inhalts-DB",
     "fr": "Base de contenus",
-    "es": "Base de datos"
+    "es": "Base de contenidos"
   },
   "Magazine Grid": {
     "de": "Magazin-Ansicht",
@@ -479,38 +485,47 @@
     "es": "Vista revista"
   },
   "Everywhere": {
+    "de": "Überall",
     "fr": "Partout",
     "es": "En todas partes"
   },
   "Designed for YOU": {
+    "de": "Für DICH entwickelt",
     "fr": "Conçu pour VOUS",
     "es": "Diseñado para TI"
   },
   "Back to roots": {
+    "de": "Back to the Roots",
     "fr": "Retour aux sources",
     "es": "Vuelta a las raíces"
   },
   "Always with you": {
+    "de": "Immer dabei",
     "fr": "Toujours avec vous",
     "es": "Siempre contigo"
   },
   "Privacy first": {
+    "de": "Datenschutz zuerst",
     "fr": "Confidentialité d'abord",
     "es": "Privacidad primero"
   },
   "Lightning fast": {
+    "de": "Blitzschnell",
     "fr": "Ultra-rapide",
-    "es": "Rapidísimo"
+    "es": "Ultrarrápido"
   },
   "Secure in Cloud": {
+    "de": "Sicher in der Cloud",
     "fr": "Sécurisé dans le Cloud",
     "es": "Seguro en la nube"
   },
   "Control, ": {
+    "de": "Kontrolle, ",
     "fr": "Contrôle, ",
     "es": "Control, "
   },
   ", Freedom": {
+    "de": ", Freiheit",
     "fr": ", Liberté",
     "es": ", Libertad"
   },
@@ -532,7 +547,7 @@
   "Web Radio": {
     "de": "Webradio",
     "fr": "Webradio",
-    "es": "radio web"
+    "es": "Radio web"
   },
   "No radio stations": {
     "de": "Keine Radiosender",
@@ -540,9 +555,9 @@
     "es": "Sin estaciones de radio"
   },
   "Add a radio station on the Discover page to save it here in your library and listen to it.": {
-    "de": "Füge in der Entdecken-Seite einen Radiosender hinzu, um ihn hier in deiner Bibliothek zu speichern und anzuhören.",
-    "fr": "Ajoutez une station de radio sur la page Découvrir pour l'enregistrer ici dans votre bibliothèque et l'écouter.",
-    "es": "Agregue una estación de radio en la página Descubrir para guardarla aquí en su biblioteca y escucharla."
+    "de": "Füge in der Organisieren-Seite einen Radiosender hinzu, um ihn hier in deiner Bibliothek zu speichern und anzuhören.",
+    "fr": "Ajoutez une station de radio sur la page Organiser pour l'enregistrer ici dans votre bibliothèque et l'écouter.",
+    "es": "Añade una estación de radio en la página Organizar para guardarla aquí en tu biblioteca y escucharla."
   },
   "Add YouTube Channel": {
     "de": "YouTube Kanal hinzufügen",
@@ -786,8 +801,8 @@
   },
   "Title of your post...": {
     "de": "Titel deines Beitrags...",
-    "fr": "Titre de votre message...",
-    "es": "Título de tu publicación..."
+    "fr": "Titre de votre article...",
+    "es": "Título de tu artículo..."
   },
   "Publish": {
     "de": "Veröffentlichen",
@@ -796,8 +811,8 @@
   },
   "My Posts": {
     "de": "Meine Beiträge",
-    "fr": "Mes messages",
-    "es": "Mis publicaciones"
+    "fr": "Mes articles",
+    "es": "Mis artículos"
   },
   "Here you find an overview of all your written posts.": {
     "de": "Hier findest du alle deine verfassten Beiträge in der Übersicht.",
@@ -811,8 +826,8 @@
   },
   "No posts yet": {
     "de": "Noch keine Beiträge",
-    "fr": "Pas encore de messages",
-    "es": "Aún no hay publicaciones"
+    "fr": "Aucun article pour le moment",
+    "es": "Aún no hay artículos"
   },
   "Frequently Asked Questions (FAQ)": {
     "de": "Häufig gestellte Fragen (FAQ)",
@@ -852,7 +867,7 @@
   "3. Your rights": {
     "de": "3. Deine Rechte",
     "fr": "3. Vos droits",
-    "es": "3. Tus derechos"
+    "es": "3. Sus derechos"
   },
   "You have the right to request information, correction or deletion of your data stored by us at any time.": {
     "de": "Du hast jederzeit das Recht auf Auskunft, Korrektur oder Löschung deiner bei uns gespeicherten Daten.",
@@ -1201,5 +1216,1485 @@
     "de": "Das ultimative Zuhause für RSS, Podcasts, YouTube und Radio. (Ohne den Lärm des World wide Webs)",
     "fr": "Le foyer ultime pour les flux RSS, podcasts, YouTube et radios. (Sans le bruit du World Wide Web)",
     "es": "El hogar definitivo para RSS, podcasts, YouTube y radio. (Sin el ruido de la World Wide Web)"
+  },
+  "\"{title}\" has been added!": {
+    "de": "\"{title}\" wurde hinzugefügt!",
+    "fr": "« {title} » a été ajouté !",
+    "es": "«{title}» ha sido añadido."
+  },
+  "\"{title}\" was added successfully!": {
+    "de": "\"{title}\" wurde erfolgreich hinzugefügt!",
+    "fr": "« {title} » a été ajouté avec succès !",
+    "es": "«{title}» se añadió correctamente."
+  },
+  "+ Load 60 more": {
+    "de": "+ Weitere 60 Quellen laden",
+    "fr": "+ Charger 60 sources de plus",
+    "es": "+ Cargar 60 fuentes más"
+  },
+  "100% Free & Open": {
+    "de": "100% Kostenlos & Offen",
+    "fr": "100 % gratuit et ouvert",
+    "es": "100 % gratis y abierto"
+  },
+  "100% Free & Private": {
+    "de": "100% Kostenlos & Privat",
+    "fr": "100 % gratuit et privé",
+    "es": "100 % gratis y privado"
+  },
+  "100% Free & Unlimited": {
+    "de": "100% Kostenlos & Unbegrenzt",
+    "fr": "100 % gratuit et illimité",
+    "es": "100 % gratis e ilimitado"
+  },
+  "100% Free for everyone (Forever)": {
+    "de": "100% Kostenlos für alle (Für immer)",
+    "fr": "100 % gratuit pour tous (Pour toujours)",
+    "es": "100 % gratis para todos (Para siempre)"
+  },
+  "100% Tracker-Free": {
+    "de": "100% Werbefrei",
+    "fr": "100 % sans traceur",
+    "es": "100 % libre de rastreadores"
+  },
+  "15s back": {
+    "de": "15s zurück",
+    "fr": "Reculer de 15 s",
+    "es": "Retroceder 15 s"
+  },
+  "30s forward": {
+    "de": "30s vor",
+    "fr": "Avancer de 30 s",
+    "es": "Adelantar 30 s"
+  },
+  "A 403 error often means that API restrictions in Google Cloud Console are blocking access.": {
+    "de": "Ein 403-Fehler bedeutet oft, dass die API-Einschränkungen in der Google Cloud Console den Zugriff verhindern.",
+    "fr": "Une erreur 403 signifie souvent que les restrictions d'API dans Google Cloud Console bloquent l'accès.",
+    "es": "Un error 403 suele significar que las restricciones de API en Google Cloud Console están bloqueando el acceso."
+  },
+  "AI Studio keys have no restrictions by default.": {
+    "de": "AI Studio Keys haben standardmäßig keine Einschränkungen.",
+    "fr": "Les clés AI Studio n'ont aucune restriction par défaut.",
+    "es": "Las claves de AI Studio no tienen restricciones por defecto."
+  },
+  "AI translation failed: {msg}. The announcement will be published in German (or with existing texts) only.": {
+    "de": "KI-Übersetzung fehlgeschlagen: {msg}. Die Ankündigung wird nur auf Deutsch (oder mit bestehenden Texten) veröffentlicht.",
+    "fr": "La traduction par IA a échoué : {msg}. L'annonce sera publiée uniquement en allemand (ou avec les textes existants).",
+    "es": "La traducción por IA falló: {msg}. El anuncio se publicará solo en alemán (o con los textos existentes)."
+  },
+  "APPLY": {
+    "de": "ÜBERNEHMEN",
+    "fr": "APPLIQUER",
+    "es": "APLICAR"
+  },
+  "Access denied": {
+    "de": "Zugriff verweigert",
+    "fr": "Accès refusé",
+    "es": "Acceso denegado"
+  },
+  "Access error": {
+    "de": "Zugriffsfehler",
+    "fr": "Erreur d'accès",
+    "es": "Error de acceso"
+  },
+  "Add / Follow": {
+    "de": "Abonnieren",
+    "fr": "Ajouter / Suivre",
+    "es": "Añadir / Seguir"
+  },
+  "Add a radio station on the Organize page to save it here in your library and listen to it.": {
+    "de": "Füge in der Organisieren-Seite einen Radiosender hinzu, um ihn hier in deiner Bibliothek zu speichern und anzuhören.",
+    "fr": "Ajoutez une station de radio sur la page Organiser pour l'enregistrer ici dans votre bibliothèque et l'écouter.",
+    "es": "Añade una estación de radio en la página Organizar para guardarla aquí en tu biblioteca y escucharla."
+  },
+  "Add new source": {
+    "de": "Neue Quelle hinzufügen",
+    "fr": "Ajouter une nouvelle source",
+    "es": "Añadir nueva fuente"
+  },
+  "Add to my feeds": {
+    "de": "Zu meinen Quellen hinzufügen",
+    "fr": "Ajouter à mes flux",
+    "es": "Añadir a mis fuentes"
+  },
+  "Add your own custom source via URL": {
+    "de": "Eigene Quelle per URL erfassen und verwalten",
+    "fr": "Ajouter votre propre source via une URL",
+    "es": "Añade tu propia fuente mediante URL"
+  },
+  "Admin News": {
+    "de": "Admin-News",
+    "fr": "Actualités Admin",
+    "es": "Noticias Admin"
+  },
+  "All": {
+    "de": "Alle",
+    "fr": "Tous",
+    "es": "Todos"
+  },
+  "All categories": {
+    "de": "Alle Kategorien",
+    "fr": "Toutes les catégories",
+    "es": "Todas las categorías"
+  },
+  "All languages": {
+    "de": "Alle Sprachen",
+    "fr": "Toutes les langues",
+    "es": "Todos los idiomas"
+  },
+  "All listened": {
+    "de": "Alles als gehört",
+    "fr": "Tout marqué comme écouté",
+    "es": "Todo escuchado"
+  },
+  "All read": {
+    "de": "Alles als gelesen",
+    "fr": "Tout marqué comme lu",
+    "es": "Todo leído"
+  },
+  "All watched": {
+    "de": "Alles als gesehen",
+    "fr": "Tout marqué comme vu",
+    "es": "Todo visto"
+  },
+  "Are you sure you want to delete all broken sources from the database? This checks all sources and removes those that are unreachable or return errors (like 404).": {
+    "de": "Bist du sicher, dass du alle fehlerhaften Quellen aus der Datenbank löschen möchtest? Dies überprüft alle Quellen und entfernt diejenigen, die nicht erreichbar sind oder Fehler (wie 404) zurückgeben.",
+    "fr": "Voulez-vous vraiment supprimer toutes les sources défectueuses de la base de données ? Cela vérifie toutes les sources et supprime celles qui sont inaccessibles ou renvoient des erreurs (comme 404).",
+    "es": "¿Estás seguro de que quieres eliminar todas las fuentes defectuosas de la base de datos? Esto comprueba todas las fuentes y elimina las que no responden o devuelven errores (como 404)."
+  },
+  "Are you sure you want to delete this entry?": {
+    "de": "Möchtest du diesen Eintrag wirklich löschen?",
+    "fr": "Voulez-vous vraiment supprimer cette entrée ?",
+    "es": "¿Estás seguro de que quieres eliminar esta entrada?"
+  },
+  "Are you sure you want to delete this public entry?": {
+    "de": "Diesen öffentlichen Eintrag wirklich löschen?",
+    "fr": "Voulez-vous vraiment supprimer cette entrée publique ?",
+    "es": "¿Estás seguro de que quieres eliminar esta entrada pública?"
+  },
+  "Are you sure you want to delete this subscription?": {
+    "de": "Möchtest du dieses Abonnement wirklich löschen?",
+    "fr": "Voulez-vous vraiment supprimer cet abonnement ?",
+    "es": "¿Estás seguro de que quieres eliminar esta suscripción?"
+  },
+  "Are you sure you want to permanently delete this announcement?": {
+    "de": "Möchtest du diese Ankündigung wirklich unwiderruflich löschen?",
+    "fr": "Voulez-vous vraiment supprimer définitivement cette annonce ?",
+    "es": "¿Estás seguro de que quieres eliminar permanentemente este anuncio?"
+  },
+  "Are you sure you want to permanently delete this message?": {
+    "de": "Möchtest du diese Nachricht wirklich unwiderruflich löschen?",
+    "fr": "Voulez-vous vraiment supprimer définitivement ce message ?",
+    "es": "¿Estás seguro de que quieres eliminar permanentemente este mensaje?"
+  },
+  "Are you sure you want to permanently delete this source from the global database?": {
+    "de": "Möchtest du diese Quelle wirklich dauerhaft aus der globalen Datenbank löschen?",
+    "fr": "Voulez-vous vraiment supprimer définitivement cette source de la base de données globale ?",
+    "es": "¿Estás seguro de que quieres eliminar permanentemente esta fuente de la base de datos global?"
+  },
+  "Are you sure you want to retranslate this announcement into all languages?": {
+    "de": "Möchtest du diese Ankündigung wirklich erneut in alle Sprachen übersetzen lassen?",
+    "fr": "Voulez-vous vraiment retraduire cette annonce dans toutes les langues ?",
+    "es": "¿Estás seguro de que quieres volver a traducir este anuncio a todos los idiomas?"
+  },
+  "Audio Stream": {
+    "de": "Audiostream",
+    "fr": "Flux audio",
+    "es": "Transmisión de audio"
+  },
+  "Automatically translated into all languages": {
+    "de": "Wird automatisch in alle Sprachen übersetzt",
+    "fr": "Traduit automatiquement dans toutes les langues",
+    "es": "Se traduce automáticamente a todos los idiomas"
+  },
+  "Back to Login": {
+    "de": "Zurück zum Login",
+    "fr": "Retour à la connexion",
+    "es": "Volver al inicio de sesión"
+  },
+  "Back to overview": {
+    "de": "Zurück zur Übersicht",
+    "fr": "Retour à l'aperçu",
+    "es": "Volver al resumen"
+  },
+  "Bold": {
+    "de": "Fettschrift",
+    "fr": "Gras",
+    "es": "Negrita"
+  },
+  "Bookmarks & Favorites": {
+    "de": "Lesezeichen & Favoriten",
+    "fr": "Signets et favoris",
+    "es": "Marcadores y favoritos"
+  },
+  "Bullet list": {
+    "de": "Aufzählungsliste",
+    "fr": "Liste à puces",
+    "es": "Lista con viñetas"
+  },
+  "Change Photo": {
+    "de": "Foto ändern",
+    "fr": "Changer la photo",
+    "es": "Cambiar foto"
+  },
+  "Change playback speed": {
+    "de": "Wiedergabegeschwindigkeit ändern",
+    "fr": "Modifier la vitesse de lecture",
+    "es": "Cambiar velocidad de reproducción"
+  },
+  "Check whether the Generative Language API is enabled.": {
+    "de": "Prüfe, ob die Generative Language API aktiviert ist.",
+    "fr": "Vérifiez si l'API Generative Language est activée.",
+    "es": "Comprueba si la API Generative Language está activada."
+  },
+  "Choose another image": {
+    "de": "Anderes Bild wählen",
+    "fr": "Choisir une autre image",
+    "es": "Elegir otra imagen"
+  },
+  "Choose...": {
+    "de": "Wählen...",
+    "fr": "Choisir...",
+    "es": "Elegir..."
+  },
+  "Clean up DB": {
+    "de": "DB Aufräumen",
+    "fr": "Nettoyer la BDD",
+    "es": "Limpiar BD"
+  },
+  "Clean up database": {
+    "de": "Datenbank bereinigen",
+    "fr": "Nettoyer la base de données",
+    "es": "Limpiar base de datos"
+  },
+  "Clean up now": {
+    "de": "Jetzt bereinigen",
+    "fr": "Nettoyer maintenant",
+    "es": "Limpiar ahora"
+  },
+  "Cleanup complete": {
+    "de": "Bereinigung abgeschlossen",
+    "fr": "Nettoyage terminé",
+    "es": "Limpieza completada"
+  },
+  "Clear all": {
+    "de": "Alle Leeren",
+    "fr": "Tout effacer",
+    "es": "Borrar todo"
+  },
+  "Click to change status": {
+    "de": "Klicken zum Ändern des Status",
+    "fr": "Cliquer pour changer le statut",
+    "es": "Clic para cambiar el estado"
+  },
+  "Click to restore player": {
+    "de": "Klicken zum Maximieren",
+    "fr": "Cliquer pour agrandir le lecteur",
+    "es": "Clic para restaurar el reproductor"
+  },
+  "Close": {
+    "de": "Schließen",
+    "fr": "Fermer",
+    "es": "Cerrar"
+  },
+  "Close video": {
+    "de": "Video schließen",
+    "fr": "Fermer la vidéo",
+    "es": "Cerrar vídeo"
+  },
+  "CloudSync": {
+    "de": "CloudSync",
+    "fr": "CloudSync",
+    "es": "CloudSync"
+  },
+  "Contribute to shared database": {
+    "de": "Zur gemeinsamen Datenbank beitragen",
+    "fr": "Contribuer à la base de données partagée",
+    "es": "Contribuir a la base de datos compartida"
+  },
+  "Could not load RSS automatically. Please enter title manually.": {
+    "de": "RSS konnte nicht automatisch geladen werden. Bitte Titel manuell eingeben.",
+    "fr": "Impossible de charger le flux RSS automatiquement. Veuillez saisir le titre manuellement.",
+    "es": "No se pudo cargar el RSS automáticamente. Por favor, introduce el título manualmente."
+  },
+  "Cover preview": {
+    "de": "Cover Vorschau",
+    "fr": "Aperçu de la couverture",
+    "es": "Vista previa de portada"
+  },
+  "Create new AI Studio key": {
+    "de": "Neuen AI Studio Key erstellen",
+    "fr": "Créer une nouvelle clé AI Studio",
+    "es": "Crear nueva clave de AI Studio"
+  },
+  "Custom icon (opt.)": {
+    "de": "Eigenes Icon (opt.)",
+    "fr": "Icône personnalisée (opt.)",
+    "es": "Icono personalizado (opc.)"
+  },
+  "DATABASE QUOTA EXCEEDED - YOUR DATA IS SAFE - SOME FEATURES MAY BE LIMITED UNTIL RESET": {
+    "de": "DATENBANK-QUOTE ÜBERSCHRITTEN - DEINE DATEN SIND SICHER - EINIGE FUNKTIONEN SIND VORÜBERGEHEND EINGESCHRÄNKT",
+    "fr": "QUOTA DE BASE DE DONNÉES DÉPASSÉ - VOS DONNÉES SONT EN SÉCURITÉ - CERTAINES FONCTIONNALITÉS PEUVENT ÊTRE LIMITÉES",
+    "es": "CUOTA DE BASE DE DATOS EXCEDIDA - TUS DATOS ESTÁN SEGUROS - ALGUNAS FUNCIONES PUEDEN ESTAR LIMITADAS"
+  },
+  "Default Sources Sync": {
+    "de": "Standard-Quellen Sync",
+    "fr": "Synchro sources par défaut",
+    "es": "Sincr. fuentes por defecto"
+  },
+  "Delete announcement": {
+    "de": "Ankündigung löschen",
+    "fr": "Supprimer l'annonce",
+    "es": "Eliminar anuncio"
+  },
+  "Delete entry": {
+    "de": "Eintrag löschen",
+    "fr": "Supprimer l'entrée",
+    "es": "Eliminar entrada"
+  },
+  "Delete message": {
+    "de": "Nachricht löschen",
+    "fr": "Supprimer le message",
+    "es": "Eliminar mensaje"
+  },
+  "Delete public entry": {
+    "de": "Öffentlichen Eintrag löschen",
+    "fr": "Supprimer l'entrée publique",
+    "es": "Eliminar entrada pública"
+  },
+  "Delete source": {
+    "de": "Quelle löschen",
+    "fr": "Supprimer la source",
+    "es": "Eliminar fuente"
+  },
+  "Delete subscription": {
+    "de": "Abonnement löschen",
+    "fr": "Supprimer l'abonnement",
+    "es": "Eliminar suscripción"
+  },
+  "Deleted successfully": {
+    "de": "Erfolgreich gelöscht",
+    "fr": "Supprimé avec succès",
+    "es": "Eliminado correctamente"
+  },
+  "Discover All Sources": {
+    "de": "Quellen entdecken",
+    "fr": "Découvrir toutes les sources",
+    "es": "Descubrir todas las fuentes"
+  },
+  "Discover sources": {
+    "de": "Quellen entdecken",
+    "fr": "Découvrir des sources",
+    "es": "Descubrir fuentes"
+  },
+  "Do you want to import all 6,631 feeds and podcasts from Mike Streety into the Firestore database (publicSources)? Existing sources will be updated.": {
+    "de": "Möchtest du alle 6.631 Feeds und Podcasts von Mike Streety in die Firestore-Datenbank (publicSources) importieren? Bereits vorhandene Quellen werden aktualisiert.",
+    "fr": "Voulez-vous importer les 6 631 flux et podcasts de Mike Streety dans la base de données Firestore (publicSources) ? Les sources existantes seront mises à jour.",
+    "es": "¿Quieres importar los 6631 feeds y podcasts de Mike Streety a la base de datos Firestore (publicSources)? Las fuentes existentes se actualizarán."
+  },
+  "Edit": {
+    "de": "Bearbeiten",
+    "fr": "Modifier",
+    "es": "Editar"
+  },
+  "Edit RSS": {
+    "de": "RSS bearbeiten",
+    "fr": "Modifier le RSS",
+    "es": "Editar RSS"
+  },
+  "Enter URL": {
+    "de": "Erfassen",
+    "fr": "Saisir l'URL",
+    "es": "Introducir URL"
+  },
+  "Error": {
+    "de": "Fehler",
+    "fr": "Erreur",
+    "es": "Error"
+  },
+  "Error adding entry": {
+    "de": "Fehler beim Hinzufügen",
+    "fr": "Erreur lors de l'ajout",
+    "es": "Error al añadir la entrada"
+  },
+  "Error adding source. Please check the URL.": {
+    "de": "Fehler beim Hinzufügen. Bitte überprüfe die URL.",
+    "fr": "Erreur lors de l'ajout de la source. Veuillez vérifier l'URL.",
+    "es": "Error al añadir la fuente. Por favor, comprueba la URL."
+  },
+  "Error adding source: {msg}": {
+    "de": "Fehler beim Hinzufügen der Quelle: {msg}",
+    "fr": "Erreur lors de l'ajout de la source : {msg}",
+    "es": "Error al añadir la fuente: {msg}"
+  },
+  "Error deleting announcement.": {
+    "de": "Fehler beim Löschen der Ankündigung.",
+    "fr": "Erreur lors de la suppression de l'annonce.",
+    "es": "Error al eliminar el anuncio."
+  },
+  "Error deleting entry": {
+    "de": "Fehler beim Löschen",
+    "fr": "Erreur lors de la suppression de l'entrée",
+    "es": "Error al eliminar la entrada"
+  },
+  "Error deleting message.": {
+    "de": "Fehler beim Löschen der Nachricht.",
+    "fr": "Erreur lors de la suppression du message.",
+    "es": "Error al eliminar el mensaje."
+  },
+  "Error deleting source.": {
+    "de": "Fehler beim Löschen der Quelle.",
+    "fr": "Erreur lors de la suppression de la source.",
+    "es": "Error al eliminar la fuente."
+  },
+  "Error during database cleanup: {msg}": {
+    "de": "Fehler bei der Datenbank-Bereinigung: {msg}",
+    "fr": "Erreur lors du nettoyage de la base de données : {msg}",
+    "es": "Error durante la limpieza de la base de datos: {msg}"
+  },
+  "Error importing: {msg}": {
+    "de": "Fehler beim Importieren: {msg}",
+    "fr": "Erreur lors de l'importation : {msg}",
+    "es": "Error al importar: {msg}"
+  },
+  "Error loading image.": {
+    "de": "Fehler beim Laden des Bildes.",
+    "fr": "Erreur lors du chargement de l'image.",
+    "es": "Error al cargar la imagen."
+  },
+  "Error loading podcast.": {
+    "de": "Fehler beim Laden des Podcasts.",
+    "fr": "Erreur lors du chargement du podcast.",
+    "es": "Error al cargar el podcast."
+  },
+  "Error loading sources. Do you have administrator permissions?": {
+    "de": "Fehler beim Laden der Quellen. Hast du Administrator-Rechte?",
+    "fr": "Erreur lors du chargement des sources. Avez-vous les droits d'administrateur ?",
+    "es": "Error al cargar las fuentes. ¿Tienes permisos de administrador?"
+  },
+  "Error reading the SVG file.": {
+    "de": "Fehler beim Lesen der SVG-Datei",
+    "fr": "Erreur lors de la lecture du fichier SVG.",
+    "es": "Error al leer el archivo SVG."
+  },
+  "Error resetting password: {msg}": {
+    "de": "Fehler beim Zurücksetzen: {msg}",
+    "fr": "Erreur lors de la réinitialisation du mot de passe : {msg}",
+    "es": "Error al restablecer la contraseña: {msg}"
+  },
+  "Error saving source.": {
+    "de": "Fehler beim Speichern der Quelle.",
+    "fr": "Erreur lors de l'enregistrement de la source.",
+    "es": "Error al guardar la fuente."
+  },
+  "Error saving source: {msg}": {
+    "de": "Fehler beim Speichern der Quelle: {msg}",
+    "fr": "Erreur lors de l'enregistrement de la source : {msg}",
+    "es": "Error al guardar la fuente: {msg}"
+  },
+  "Error translating: {msg}": {
+    "de": "Fehler beim Übersetzen: {msg}",
+    "fr": "Erreur lors de la traduction : {msg}",
+    "es": "Error al traducir: {msg}"
+  },
+  "Error: {msg}": {
+    "de": "Fehler: {msg}",
+    "fr": "Erreur : {msg}",
+    "es": "Error: {msg}"
+  },
+  "Export": {
+    "de": "Exportieren",
+    "fr": "Exporter",
+    "es": "Exportar"
+  },
+  "Fast & Clean": {
+    "de": "Blitzschnell & Schlank",
+    "fr": "Rapide et épuré",
+    "es": "Rápido y limpio"
+  },
+  "Favorite": {
+    "de": "Favorit",
+    "fr": "Favori",
+    "es": "Favorito"
+  },
+  "Feature Request": {
+    "de": "Funktionswunsch",
+    "fr": "Demande de fonctionnalité",
+    "es": "Sugerencia de función"
+  },
+  "Featured": {
+    "de": "Beliebt",
+    "fr": "En vedette",
+    "es": "Destacado"
+  },
+  "Feed URL missing": {
+    "de": "Feed URL fehlt",
+    "fr": "URL du flux manquante",
+    "es": "Falta la URL del feed"
+  },
+  "Finishing up...": {
+    "de": "Wird abgeschlossen...",
+    "fr": "Finalisation...",
+    "es": "Finalizando..."
+  },
+  "For account:": {
+    "de": "Für Account:",
+    "fr": "Pour le compte :",
+    "es": "Para la cuenta:"
+  },
+  "Fullscreen": {
+    "de": "Vollbild",
+    "fr": "Plein écran",
+    "es": "Pantalla completa"
+  },
+  "Gemini access denied or API key missing. Please check the secrets in AI Studio and make sure the Gemini API is enabled.": {
+    "de": "Gemini Zugriff verweigert oder API-Key fehlt. Bitte prüfe die Secrets in AI Studio und stelle sicher, dass die Gemini API aktiviert ist.",
+    "fr": "Accès Gemini refusé ou clé API manquante. Veuillez vérifier les secrets et vous assurer que l'API Gemini est activée.",
+    "es": "Acceso a Gemini denegado o falta la clave API. Por favor, comprueba la configuración y asegúrate de que la API Gemini esté activada."
+  },
+  "Gemini connection error: {msg}": {
+    "de": "Gemini Verbindungsfehler: {msg}",
+    "fr": "Erreur de connexion Gemini : {msg}",
+    "es": "Error de conexión con Gemini: {msg}"
+  },
+  "Global Database Management": {
+    "de": "Globale Datenbank Verwaltung",
+    "fr": "Gestion de la base de données globale",
+    "es": "Gestión de base de datos global"
+  },
+  "Go to Login": {
+    "de": "Zum Login",
+    "fr": "Aller à la connexion",
+    "es": "Ir al inicio de sesión"
+  },
+  "Heading 1": {
+    "de": "Überschrift 1",
+    "fr": "Titre 1",
+    "es": "Título 1"
+  },
+  "Heading 2": {
+    "de": "Überschrift 2",
+    "fr": "Titre 2",
+    "es": "Título 2"
+  },
+  "Hello,\n\nThank you for your interest in RSSer!\n\n": {
+    "de": "Hallo,\n\nVielen Dank für dein Interesse an RSSer!\n\n",
+    "fr": "Bonjour,\n\nMerci pour votre intérêt pour RSSer !\n\n",
+    "es": "Hola,\n\n¡Muchas gracias por tu interés en RSSer!\n\n"
+  },
+  "INTERACTIVE AUDIO": {
+    "de": "INTERAKTIVES AUDIO",
+    "fr": "AUDIO INTERACTIF",
+    "es": "AUDIO INTERACTIVO"
+  },
+  "Icon / Cover Image": {
+    "de": "Icon / Cover-Bild",
+    "fr": "Icône / Image de couverture",
+    "es": "Icono / Imagen de portada"
+  },
+  "Icon / Logo": {
+    "de": "Icon / Logo",
+    "fr": "Icône / Logo",
+    "es": "Icono / Logo"
+  },
+  "If the key is restricted, the Generative Language API (not only \"Gemini API\") must be allowed.": {
+    "de": "Falls der Key eingeschränkt ist, muss die Generative Language API (nicht nur \"Gemini API\") erlaubt sein.",
+    "fr": "Si la clé est restreinte, l'API Generative Language (et pas seulement « Gemini API ») doit être autorisée.",
+    "es": "Si la clave está restringida, debe permitirse la API Generative Language (no solo «Gemini API»)."
+  },
+  "Image is too large (max. 8 MB). Please choose a smaller image.": {
+    "de": "Bild ist zu gross (max. 8 MB). Bitte ein kleineres Bild wählen.",
+    "fr": "L'image est trop volumineuse (max. 8 Mo). Veuillez choisir une image plus petite.",
+    "es": "La imagen es demasiado grande (máx. 8 MB). Por favor, elige una imagen más pequeña."
+  },
+  "Import": {
+    "de": "Importieren",
+    "fr": "Importer",
+    "es": "Importar"
+  },
+  "Import Mike Streety (6,631) to DB": {
+    "de": "Mike Streety (6.631) in DB importieren",
+    "fr": "Importer Mike Streety (6 631) dans la BDD",
+    "es": "Importar Mike Streety (6631) a la BD"
+  },
+  "Import Mike Streety catalog": {
+    "de": "Mike Streety Katalog importieren",
+    "fr": "Importer le catalogue Mike Streety",
+    "es": "Importar catálogo de Mike Streety"
+  },
+  "Import complete": {
+    "de": "Import abgeschlossen",
+    "fr": "Importation terminée",
+    "es": "Importación completada"
+  },
+  "Import now": {
+    "de": "Jetzt importieren",
+    "fr": "Importer maintenant",
+    "es": "Importar ahora"
+  },
+  "Important:": {
+    "de": "Wichtig:",
+    "fr": "Important :",
+    "es": "Importante:"
+  },
+  "Importing ({percent}% - {current}/{total})...": {
+    "de": "Importiere ({percent}% - {current}/{total})...",
+    "fr": "Importation ({percent}% - {current}/{total})...",
+    "es": "Importando ({percent}% - {current}/{total})..."
+  },
+  "Imports all 6,631 feeds & podcasts from subscribeto.mikestreety.co.uk into Firestore": {
+    "de": "Importiert alle 6.631 Feeds & Podcasts aus subscribeto.mikestreety.co.uk in Firestore",
+    "fr": "Importe les 6 631 flux et podcasts de subscribeto.mikestreety.co.uk dans Firestore",
+    "es": "Importa los 6631 feeds y podcasts de subscribeto.mikestreety.co.uk en Firestore"
+  },
+  "Integrate RSS, Podcasts, Live-Radio and YouTube in a single, beautiful dashboard.": {
+    "de": "Integriere RSS, Podcasts, Live-Radio und YouTube in einem einzigen, schönen Dashboard.",
+    "fr": "Intégrez les flux RSS, les podcasts, la radio en direct et YouTube dans un seul tableau de bord élégant.",
+    "es": "Integra RSS, podcasts, radio en vivo y YouTube en un único y elegante panel."
+  },
+  "Invalid request.": {
+    "de": "Ungültige Anfrage.",
+    "fr": "Requête invalide.",
+    "es": "Solicitud no válida."
+  },
+  "Italic": {
+    "de": "Kursiv",
+    "fr": "Italique",
+    "es": "Cursiva"
+  },
+  "Latest Podcast Episodes": {
+    "de": "Neueste Podcast-Folgen",
+    "fr": "Derniers épisodes de podcast",
+    "es": "Últimos episodios de podcast"
+  },
+  "Latest Videos": {
+    "de": "Neueste Videos",
+    "fr": "Dernières vidéos",
+    "es": "Últimos vídeos"
+  },
+  "Lean architecture focused on what matters: your content.": {
+    "de": "Schlanke Plattform, fokussiert auf das Wesentliche: deine Inhalte.",
+    "fr": "Une architecture épurée centrée sur l'essentiel : votre contenu.",
+    "es": "Una plataforma ágil centrada en lo que importa: tu contenido."
+  },
+  "Listen later": {
+    "de": "Später hören",
+    "fr": "Écouter plus tard",
+    "es": "Escuchar más tarde"
+  },
+  "Live Broadcast": {
+    "de": "Live-Übertragung",
+    "fr": "Diffusion en direct",
+    "es": "Emisión en directo"
+  },
+  "Live Radio": {
+    "de": "Live-Radio",
+    "fr": "Radio en direct",
+    "es": "Radio en vivo"
+  },
+  "Loading messages...": {
+    "de": "Nachrichten werden geladen...",
+    "fr": "Chargement des messages...",
+    "es": "Cargando mensajes..."
+  },
+  "Manifesto // 01": {
+    "de": "Manifest // 01",
+    "fr": "Manifeste // 01",
+    "es": "Manifiesto // 01"
+  },
+  "Mark all as listened": {
+    "de": "Alles als gehört markieren",
+    "fr": "Tout marquer comme écouté",
+    "es": "Marcar todo como escuchado"
+  },
+  "Mark all as read": {
+    "de": "Alles als gelesen markieren",
+    "fr": "Tout marquer comme lu",
+    "es": "Marcar todo como leído"
+  },
+  "Mark all as watched": {
+    "de": "Alles als gesehen markieren",
+    "fr": "Tout marquer comme vu",
+    "es": "Marcar todo como visto"
+  },
+  "Mark as unseen": {
+    "de": "Als ungesehen markieren",
+    "fr": "Marquer comme non vu",
+    "es": "Marcar como no visto"
+  },
+  "Message deleted.": {
+    "de": "Nachricht gelöscht.",
+    "fr": "Message supprimé.",
+    "es": "Mensaje eliminado."
+  },
+  "Messages from the forms (sent directly to {email} and saved here)": {
+    "de": "Nachrichten aus den Formularen (gehen direkt an {email} und werden hier gespeichert)",
+    "fr": "Messages des formulaires (envoyés directement à {email} et enregistrés ici)",
+    "es": "Mensajes de los formularios (enviados directamente a {email} y guardados aquí)"
+  },
+  "Mind Control vs. Freedom": {
+    "de": "Bewusste Kuration",
+    "fr": "Curation consciente",
+    "es": "Curación consciente"
+  },
+  "Minimize": {
+    "de": "Minimieren",
+    "fr": "Réduire",
+    "es": "Minimizar"
+  },
+  "Mute": {
+    "de": "Stumm",
+    "fr": "Muet",
+    "es": "Silenciar"
+  },
+  "NEW": {
+    "de": "NEU",
+    "fr": "NOUVEAU",
+    "es": "NUEVO"
+  },
+  "Never miss an article from your favorite feeds and sources.": {
+    "de": "Verpasse nie wieder einen Artikel deiner Lieblingsquellen und Feeds.",
+    "fr": "Ne manquez plus aucun article de vos flux et sources préférés.",
+    "es": "No te pierdas nunca un artículo de tus feeds y fuentes favoritas."
+  },
+  "New": {
+    "de": "Neu",
+    "fr": "Nouveau",
+    "es": "Nuevo"
+  },
+  "New entry": {
+    "de": "Neuer Eintrag",
+    "fr": "Nouvelle entrée",
+    "es": "Nueva entrada"
+  },
+  "New password (min. 6 characters)": {
+    "de": "Neues Passwort (min. 6 Zeichen)",
+    "fr": "Nouveau mot de passe (min. 6 caractères)",
+    "es": "Nueva contraseña (mín. 6 caracteres)"
+  },
+  "News & Bulletin Board": {
+    "de": "Neuigkeiten & Informationstafel",
+    "fr": "Actualités et tableau d'affichage",
+    "es": "Noticias y tablón de anuncios"
+  },
+  "News & Updates": {
+    "de": "Neuigkeiten & Updates",
+    "fr": "Actualités et mises à jour",
+    "es": "Noticias y actualizaciones"
+  },
+  "Next slide": {
+    "de": "Nächster Beitrag",
+    "fr": "Diapositive suivante",
+    "es": "Siguiente entrada"
+  },
+  "No Paywalls. No Subscriptions. Just News.": {
+    "de": "Keine Paywalls. Keine Abos. Nur News.",
+    "fr": "Pas de paywalls. Pas d'abonnements. Juste l'info.",
+    "es": "Sin muros de pago. Sin suscripciones. Solo noticias."
+  },
+  "No YouTube channels": {
+    "de": "Keine YouTube Kanäle",
+    "fr": "Aucune chaîne YouTube",
+    "es": "Sin canales de YouTube"
+  },
+  "No announcements published yet.": {
+    "de": "Noch keine Ankündigungen veröffentlicht.",
+    "fr": "Aucune annonce publiée pour le moment.",
+    "es": "Aún no se ha publicado ningún anuncio."
+  },
+  "No audio file found in this feed.": {
+    "de": "Keine Audio-Datei in diesem Feed gefunden.",
+    "fr": "Aucun fichier audio trouvé dans ce flux.",
+    "es": "No se encontró ningún archivo de audio en este feed."
+  },
+  "No content available.": {
+    "de": "Kein Inhalt verfügbar.",
+    "fr": "Aucun contenu disponible.",
+    "es": "No hay contenido disponible."
+  },
+  "No messages available": {
+    "de": "Keine Nachrichten vorhanden",
+    "fr": "Aucun message disponible",
+    "es": "No hay mensajes disponibles"
+  },
+  "No podcasts": {
+    "de": "Keine Podcasts",
+    "fr": "Aucun podcast",
+    "es": "Sin podcasts"
+  },
+  "No response": {
+    "de": "Keine Antwort",
+    "fr": "Aucune réponse",
+    "es": "Sin respuesta"
+  },
+  "No sources found for this filter.": {
+    "de": "Keine Quellen für diese Filterauswahl gefunden.",
+    "fr": "Aucune source trouvée pour ce filtre.",
+    "es": "No se encontraron fuentes para este filtro."
+  },
+  "No subscriptions, no paywalls, completely tracker-free.": {
+    "de": "Keine Abos, keine Bezahlschranken, völlig tracker-frei.",
+    "fr": "Aucun abonnement, aucun paywall, entièrement sans traceur.",
+    "es": "Sin suscripciones, sin muros de pago, completamente libre de rastreadores."
+  },
+  "No subscriptions, no paywalls, unlimited sources and full layout freedom.": {
+    "de": "Keine Abos, keine Paywalls, unbegrenzte Quellen und volle Gestaltungsfreiheit.",
+    "fr": "Sans abonnement, sans paywall, sources illimitées et liberté totale de mise en page.",
+    "es": "Sin suscripciones, sin muros de pago, fuentes ilimitadas y total libertad de diseño."
+  },
+  "Normal text": {
+    "de": "Normaler Text",
+    "fr": "Texte normal",
+    "es": "Texto normal"
+  },
+  "Not signed in": {
+    "de": "Nicht angemeldet",
+    "fr": "Non connecté",
+    "es": "No has iniciado sesión"
+  },
+  "Notice": {
+    "de": "Hinweis",
+    "fr": "Information",
+    "es": "Aviso"
+  },
+  "Numbered list": {
+    "de": "Nummerierte Liste",
+    "fr": "Liste numérotée",
+    "es": "Lista numerada"
+  },
+  "Older than 24h": {
+    "de": "Älter als 24 Stunden",
+    "fr": "Plus de 24 h",
+    "es": "Más de 24 h"
+  },
+  "Older than 3 days": {
+    "de": "Älter als 3 Tage",
+    "fr": "Plus de 3 jours",
+    "es": "Más de 3 días"
+  },
+  "Open article": {
+    "de": "Zum Artikel",
+    "fr": "Ouvrir l'article",
+    "es": "Abrir artículo"
+  },
+  "Open link": {
+    "de": "Link öffnen",
+    "fr": "Ouvrir le lien",
+    "es": "Abrir enlace"
+  },
+  "Organize": {
+    "de": "organisieren",
+    "fr": "organiser",
+    "es": "organizar"
+  },
+  "PUBLISH ANNOUNCEMENT": {
+    "de": "ANKÜNDIGUNG VERÖFFENTLICHEN",
+    "fr": "PUBLIER L'ANNONCE",
+    "es": "PUBLICAR ANUNCIO"
+  },
+  "Pause": {
+    "de": "Pause",
+    "fr": "Pause",
+    "es": "Pausa"
+  },
+  "Play": {
+    "de": "Abspielen",
+    "fr": "Lire",
+    "es": "Reproducir"
+  },
+  "Play preview": {
+    "de": "Vorschau abspielen",
+    "fr": "Lire l'aperçu",
+    "es": "Reproducir vista previa"
+  },
+  "Play radio": {
+    "de": "Radio abspielen",
+    "fr": "Écouter la radio",
+    "es": "Reproducir radio"
+  },
+  "Please fill in the German text first before publishing.": {
+    "de": "Bitte fülle zuerst den deutschen Text aus, bevor du veröffentlichst.",
+    "fr": "Veuillez d'abord remplir le texte allemand avant de publier.",
+    "es": "Por favor, rellena primero el texto en alemán antes de publicar."
+  },
+  "Podcast Channels": {
+    "de": "Podcast-Kanäle",
+    "fr": "Chaînes de podcast",
+    "es": "Canales de podcast"
+  },
+  "Podcast Cover / Artwork": {
+    "de": "Podcast Cover / Artwork",
+    "fr": "Couverture / Illustration du podcast",
+    "es": "Portada / Carátula del podcast"
+  },
+  "Podcasts & Radio": {
+    "de": "Podcasts & Radio",
+    "fr": "Podcasts et radio",
+    "es": "Podcasts y radio"
+  },
+  "Podcasts to subscribe": {
+    "de": "Podcasts zum Abonnieren",
+    "fr": "Podcasts à suivre",
+    "es": "Podcasts para suscribirse"
+  },
+  "Popular Starter Sources (1-Click Add)": {
+    "de": "Beliebte Starter-Quellen (1-Klick)",
+    "fr": "Sources de démarrage populaires (ajout en 1 clic)",
+    "es": "Fuentes iniciales populares (añadir en 1 clic)"
+  },
+  "Preview episode": {
+    "de": "Folge vorhören",
+    "fr": "Écouter un extrait de l'épisode",
+    "es": "Escuchar avance del episodio"
+  },
+  "Previous announcements": {
+    "de": "Bisherige Ankündigungen",
+    "fr": "Annonces précédentes",
+    "es": "Anuncios anteriores"
+  },
+  "Previous slide": {
+    "de": "Vorheriger Beitrag",
+    "fr": "Diapositive précédente",
+    "es": "Entrada anterior"
+  },
+  "Publish announcement": {
+    "de": "Ankündigung veröffentlichen",
+    "fr": "Publier l'annonce",
+    "es": "Publicar anuncio"
+  },
+  "Publish now": {
+    "de": "Jetzt veröffentlichen",
+    "fr": "Publier maintenant",
+    "es": "Publicar ahora"
+  },
+  "Publish the announcement now? Missing translations will be generated automatically via Gemini AI.": {
+    "de": "Möchtest du die Ankündigung jetzt veröffentlichen? Fehlende Übersetzungen werden automatisch per Gemini-KI generiert.",
+    "fr": "Voulez-vous publier l'annonce maintenant ? Les traductions manquantes seront générées automatiquement via Gemini AI.",
+    "es": "¿Quieres publicar el anuncio ahora? Las traducciones que falten se generarán automáticamente con Gemini AI."
+  },
+  "Quote": {
+    "de": "Zitat",
+    "fr": "Citation",
+    "es": "Cita"
+  },
+  "RSS to subscribe": {
+    "de": "RSS zum Abonnieren",
+    "fr": "RSS à suivre",
+    "es": "RSS para suscribirse"
+  },
+  "RSSer is built for readers. Enjoy unlimited RSS feeds, podcasts, radio stations, and YouTube channels completely free of charge, with zero tracking and zero ads.": {
+    "de": "RSSer wurde für Leser gebaut. Genieße unbegrenzte RSS-Feeds, Podcasts, Radio-Sender und YouTube-Kanäle völlig kostenlos, ohne Tracking und ohne Werbung.",
+    "fr": "RSSer est conçu pour les lecteurs. Profitez gratuitement de flux RSS, podcasts, radios et chaînes YouTube illimités, sans suivi et sans publicité.",
+    "es": "RSSer está pensado para lectores. Disfruta gratis de feeds RSS, podcasts, emisoras de radio y canales de YouTube ilimitados, sin rastreo ni anuncios."
+  },
+  "Read": {
+    "de": "Gelesen",
+    "fr": "Lu",
+    "es": "Leído"
+  },
+  "Read later": {
+    "de": "Später lesen",
+    "fr": "Lire plus tard",
+    "es": "Leer más tarde"
+  },
+  "Refresh": {
+    "de": "Aktualisieren",
+    "fr": "Actualiser",
+    "es": "Actualizar"
+  },
+  "Remove / Unfollow": {
+    "de": "Entfernen / Entfolgen",
+    "fr": "Supprimer / Se désabonner",
+    "es": "Eliminar / Dejar de seguir"
+  },
+  "Remove cover": {
+    "de": "Cover entfernen",
+    "fr": "Supprimer la couverture",
+    "es": "Eliminar portada"
+  },
+  "Remove picture": {
+    "de": "Foto entfernen",
+    "fr": "Supprimer la photo",
+    "es": "Eliminar foto"
+  },
+  "Remove station": {
+    "de": "Sender löschen",
+    "fr": "Supprimer la station",
+    "es": "Eliminar emisora"
+  },
+  "Reply": {
+    "de": "Antworten",
+    "fr": "Répondre",
+    "es": "Responder"
+  },
+  "Resolved": {
+    "de": "Erledigt",
+    "fr": "Résolu",
+    "es": "Resuelto"
+  },
+  "Retranslate": {
+    "de": "Neu übersetzen",
+    "fr": "Retraduire",
+    "es": "Volver a traducir"
+  },
+  "Retranslate announcement": {
+    "de": "Ankündigung neu übersetzen",
+    "fr": "Retraduire l'annonce",
+    "es": "Volver a traducir anuncio"
+  },
+  "START NOW FOR FREE": {
+    "de": "JETZT KOSTENLOS STARTEN",
+    "fr": "COMMENCER GRATUITEMENT",
+    "es": "EMPEZAR GRATIS AHORA"
+  },
+  "STATIONS": {
+    "de": "SENDER",
+    "fr": "STATIONS",
+    "es": "EMISORAS"
+  },
+  "Save": {
+    "de": "Speichern",
+    "fr": "Enregistrer",
+    "es": "Guardar"
+  },
+  "Save Password": {
+    "de": "Passwort speichern",
+    "fr": "Enregistrer le mot de passe",
+    "es": "Guardar contraseña"
+  },
+  "Save Source": {
+    "de": "Quelle speichern",
+    "fr": "Enregistrer la source",
+    "es": "Guardar fuente"
+  },
+  "Saved": {
+    "de": "Gespeichert",
+    "fr": "Enregistré",
+    "es": "Guardado"
+  },
+  "Saved Podcast Episodes": {
+    "de": "Gespeicherte Podcast-Folgen",
+    "fr": "Épisodes de podcast enregistrés",
+    "es": "Episodios de podcast guardados"
+  },
+  "Saved Videos": {
+    "de": "Gespeicherte Videos",
+    "fr": "Vidéos enregistrées",
+    "es": "Vídeos guardados"
+  },
+  "Saved successfully": {
+    "de": "Erfolgreich gespeichert",
+    "fr": "Enregistré avec succès",
+    "es": "Guardado correctamente"
+  },
+  "Saving...": {
+    "de": "Wird gespeichert...",
+    "fr": "Enregistrement...",
+    "es": "Guardando..."
+  },
+  "Search by title, URL...": {
+    "de": "Suchen nach Titel, URL...",
+    "fr": "Rechercher par titre, URL...",
+    "es": "Buscar por título, URL..."
+  },
+  "Sender:": {
+    "de": "Absender:",
+    "fr": "Expéditeur :",
+    "es": "Remitente:"
+  },
+  "Server error: {status}": {
+    "de": "Server Fehler: {status}",
+    "fr": "Erreur serveur : {status}",
+    "es": "Error del servidor: {status}"
+  },
+  "Set New Password": {
+    "de": "Neues Passwort setzen",
+    "fr": "Définir un nouveau mot de passe",
+    "es": "Establecer nueva contraseña"
+  },
+  "Show all": {
+    "de": "Alle anzeigen",
+    "fr": "Tout afficher",
+    "es": "Mostrar todo"
+  },
+  "Showing {count} of {total} sources": {
+    "de": "Zeige {count} von {total} Quellen",
+    "fr": "Affichage de {count} sur {total} sources",
+    "es": "Mostrando {count} de {total} fuentes"
+  },
+  "Sign In": {
+    "de": "Anmelden",
+    "fr": "Se connecter",
+    "es": "Iniciar sesión"
+  },
+  "Sign in to sync your avatar and settings across all devices.": {
+    "de": "Melde dich an, um dein Profilbild und deine Einstellungen geräteübergreifend zu synchronisieren.",
+    "fr": "Connectez-vous pour synchroniser votre avatar et vos paramètres sur tous vos appareils.",
+    "es": "Inicia sesión para sincronizar tu avatar y tus ajustes en todos tus dispositivos."
+  },
+  "Social media feeds are designed to keep you angry, active, and scrolling. RSSer lets you choose exactly what reaches your mind, when it reaches you.": {
+    "de": "Social-Media-Feeds sind darauf ausgelegt, dich emotional geladen und endlos am Scrollen zu halten. RSSer überlässt dir die volle Kontrolle darüber, was wann deinen Kopf erreicht.",
+    "fr": "Les fils des réseaux sociaux sont conçus pour vous garder en colère et faire défiler sans fin. RSSer vous laisse choisir exactement ce qui atteint votre esprit, et quand.",
+    "es": "Los feeds de redes sociales están diseñados para mantenerte indignado y haciendo scroll sin parar. RSSer te deja elegir exactamente qué llega a tu mente y cuándo."
+  },
+  "Source": {
+    "de": "Quelle",
+    "fr": "Source",
+    "es": "Fuente"
+  },
+  "Source title...": {
+    "de": "Quellen Titel...",
+    "fr": "Titre de la source...",
+    "es": "Título de la fuente..."
+  },
+  "Sources": {
+    "de": "Quellen",
+    "fr": "Sources",
+    "es": "Fuentes"
+  },
+  "Start Onboarding Tour": {
+    "de": "Einführungstour starten",
+    "fr": "Démarrer la visite guidée",
+    "es": "Iniciar recorrido guiado"
+  },
+  "Stop playback": {
+    "de": "Wiedergabe beenden",
+    "fr": "Arrêter la lecture",
+    "es": "Detener reproducción"
+  },
+  "Stream URL missing": {
+    "de": "Stream URL fehlt",
+    "fr": "URL du flux manquante",
+    "es": "Falta la URL de transmisión"
+  },
+  "Stream temporarily unavailable": {
+    "de": "Stream temporär nicht erreichbar",
+    "fr": "Flux temporairement indisponible",
+    "es": "Transmisión temporalmente no disponible"
+  },
+  "Submitted support tickets or wishes will appear here automatically.": {
+    "de": "Eingereichte Support-Tickets oder Wünsche erscheinen automatisch hier.",
+    "fr": "Les tickets d'assistance ou souhaits envoyés apparaîtront ici automatiquement.",
+    "es": "Los tickets de soporte o deseos enviados aparecerán aquí automáticamente."
+  },
+  "Success": {
+    "de": "Erfolg",
+    "fr": "Succès",
+    "es": "Éxito"
+  },
+  "Success!": {
+    "de": "Erfolgreich!",
+    "fr": "Succès !",
+    "es": "¡Éxito!"
+  },
+  "Success! Gemini responded: \"{response}\"": {
+    "de": "Erfolg! Gemini hat geantwortet: \"{response}\"",
+    "fr": "Succès ! Gemini a répondu : « {response} »",
+    "es": "¡Éxito! Gemini respondió: «{response}»"
+  },
+  "Success! {count} sources have been transferred to the Firestore database.": {
+    "de": "Erfolgreich! {count} Quellen wurden in die Firestore-Datenbank übertragen.",
+    "fr": "Succès ! {count} sources ont été transférées dans la base de données Firestore.",
+    "es": "¡Éxito! {count} fuentes se han transferido a la base de datos Firestore."
+  },
+  "Support & Wishes": {
+    "de": "Support & Wünsche",
+    "fr": "Assistance et souhaits",
+    "es": "Soporte y deseos"
+  },
+  "Support Requests & User Wishes": {
+    "de": "Support-Anfragen & Nutzerwünsche",
+    "fr": "Demandes d'assistance et souhaits des utilisateurs",
+    "es": "Solicitudes de soporte y deseos de usuarios"
+  },
+  "Sync": {
+    "de": "Synchronisieren",
+    "fr": "Synchroniser",
+    "es": "Sincronizar"
+  },
+  "Sync error: {msg}": {
+    "de": "Fehler bei der Synchronisation: {msg}",
+    "fr": "Erreur de synchronisation : {msg}",
+    "es": "Error de sincronización: {msg}"
+  },
+  "Sync successful": {
+    "de": "Synchronisation erfolgreich",
+    "fr": "Synchronisation réussie",
+    "es": "Sincronización exitosa"
+  },
+  "Synchronize feeds now": {
+    "de": "Feeds jetzt synchronisieren",
+    "fr": "Synchroniser les flux maintenant",
+    "es": "Sincronizar feeds ahora"
+  },
+  "Synchronizes curated default sources": {
+    "de": "Synchronisiert die kuratierten Standard-Quellen",
+    "fr": "Synchronise les sources par défaut sélectionnées",
+    "es": "Sincroniza las fuentes predeterminadas seleccionadas"
+  },
+  "Syncing feeds ({progress}%)...": {
+    "de": "Feeds werden synchronisiert ({progress}%)...",
+    "fr": "Synchronisation des flux ({progress}%)...",
+    "es": "Sincronizando feeds ({progress}%)..."
+  },
+  "System warnings": {
+    "de": "System Warnungen",
+    "fr": "Avertissements système",
+    "es": "Advertencias del sistema"
+  },
+  "TO THE EPISODES": {
+    "de": "ZU DEN FOLGEN",
+    "fr": "VOIR LES ÉPISODES",
+    "es": "IR A LOS EPISODIOS"
+  },
+  "Take charge.": {
+    "de": "Nimm das Steuer selbst in die Hand.",
+    "fr": "Prenez les commandes.",
+    "es": "Toma el control."
+  },
+  "Test Gemini API": {
+    "de": "Gemini API testen",
+    "fr": "Tester l'API Gemini",
+    "es": "Probar API de Gemini"
+  },
+  "Text required": {
+    "de": "Text erforderlich",
+    "fr": "Texte requis",
+    "es": "Texto obligatorio"
+  },
+  "The Algorithm is NOT your friend.": {
+    "de": "Der Algorithmus ist NICHT dein Freund.",
+    "fr": "L'algorithme n'est PAS votre ami.",
+    "es": "El algoritmo NO es tu amigo."
+  },
+  "The SVG file is too large (max. 300 KB).": {
+    "de": "Die SVG-Datei ist zu gross (max. 300 KB).",
+    "fr": "Le fichier SVG est trop volumineux (max. 300 Ko).",
+    "es": "El archivo SVG es demasiado grande (máx. 300 KB)."
+  },
+  "The announcement has been deleted.": {
+    "de": "Die Ankündigung wurde gelöscht.",
+    "fr": "L'annonce a été supprimée.",
+    "es": "El anuncio ha sido eliminado."
+  },
+  "The announcement was published successfully!": {
+    "de": "Die Ankündigung wurde erfolgreich veröffentlicht!",
+    "fr": "L'annonce a été publiée avec succès !",
+    "es": "¡El anuncio se publicó correctamente!"
+  },
+  "The announcement was successfully retranslated!": {
+    "de": "Die Ankündigung wurde erfolgreich neu übersetzt!",
+    "fr": "L'annonce a été retraduite avec succès !",
+    "es": "¡El anuncio se volvió a traducir correctamente!"
+  },
+  "The image could not be optimized. Please choose a smaller JPG or PNG file.": {
+    "de": "Das Bild konnte nicht optimiert werden. Bitte wähle eine kleinere JPG- oder PNG-Datei.",
+    "fr": "L'image n'a pas pu être optimisée. Veuillez choisir un fichier JPG ou PNG plus petit.",
+    "es": "No se pudo optimizar la imagen. Por favor, elige un archivo JPG o PNG más pequeño."
+  },
+  "The image file could not be loaded from your device.": {
+    "de": "Die Bilddatei konnte nicht vom Gerät geladen werden.",
+    "fr": "Le fichier image n'a pas pu être chargé depuis votre appareil.",
+    "es": "No se pudo cargar el archivo de imagen desde tu dispositivo."
+  },
+  "The image format could not be decoded. Please choose a JPG or PNG file.": {
+    "de": "Das Bildformat konnte nicht dekodiert werden. Bitte wähle eine JPG- oder PNG-Datei.",
+    "fr": "Le format d'image n'a pas pu être décodé. Veuillez choisir un fichier JPG ou PNG.",
+    "es": "No se pudo decodificar el formato de imagen. Por favor, elige un archivo JPG o PNG."
+  },
+  "The password must be at least 6 characters long.": {
+    "de": "Das Passwort muss mindestens 6 Zeichen lang sein.",
+    "fr": "Le mot de passe doit contenir au moins 6 caractères.",
+    "es": "La contraseña debe tener al menos 6 caracteres."
+  },
+  "The source and cover have been updated successfully.": {
+    "de": "Die Quelle und das Cover wurden erfolgreich aktualisiert.",
+    "fr": "La source et la couverture ont été mises à jour avec succès.",
+    "es": "La fuente y la portada se han actualizado correctamente."
+  },
+  "The source was deleted permanently.": {
+    "de": "Die Quelle wurde dauerhaft gelöscht.",
+    "fr": "La source a été supprimée définitivement.",
+    "es": "La fuente se ha eliminado permanentemente."
+  },
+  "This link is invalid or has expired. Important: If you requested an email multiple times, ONLY the link in the LATEST email is valid!": {
+    "de": "Dieser Link ist ungültig oder abgelaufen. Wichtig: Wenn du mehrfach eine E-Mail angefordert hast, ist IMMER nur der Link der allerneusten E-Mail gültig!",
+    "fr": "Ce lien est invalide ou a expiré. Important : si vous avez demandé un e-mail plusieurs fois, SEUL le lien du DERNIER e-mail est valide !",
+    "es": "Este enlace no es válido o ha caducado. Importante: si solicitaste el correo varias veces, ¡SOLO es válido el enlace del ÚLTIMO correo!"
+  },
+  "Title is required for radio stations.": {
+    "de": "Titel ist für Radio Sender erforderlich.",
+    "fr": "Le titre est requis pour les stations de radio.",
+    "es": "El título es obligatorio para las emisoras de radio."
+  },
+  "Translation error: {msg}": {
+    "de": "Übersetzungsfehler: {msg}",
+    "fr": "Erreur de traduction : {msg}",
+    "es": "Error de traducción: {msg}"
+  },
+  "Type": {
+    "de": "Typ",
+    "fr": "Type",
+    "es": "Tipo"
+  },
+  "UNWATCHED": {
+    "de": "UNGESEHEN",
+    "fr": "NON VU",
+    "es": "NO VISTO"
+  },
+  "Underline": {
+    "de": "Unterstrichen",
+    "fr": "Souligné",
+    "es": "Subrayado"
+  },
+  "Unknown error": {
+    "de": "Unbekannter Fehler",
+    "fr": "Erreur inconnue",
+    "es": "Error desconocido"
+  },
+  "Unlimited Feeds": {
+    "de": "Unbegrenzte Feeds",
+    "fr": "Flux illimités",
+    "es": "Feeds ilimitados"
+  },
+  "Unmute": {
+    "de": "Ton an",
+    "fr": "Activer le son",
+    "es": "Activar sonido"
+  },
+  "Unsubscribe": {
+    "de": "Deabonnieren",
+    "fr": "Se désabonner",
+    "es": "Cancelar suscripción"
+  },
+  "Untitled": {
+    "de": "Ohne Titel",
+    "fr": "Sans titre",
+    "es": "Sin título"
+  },
+  "Upload file": {
+    "de": "Datei hochladen",
+    "fr": "Importer un fichier",
+    "es": "Subir archivo"
+  },
+  "Upload new image": {
+    "de": "Neues Bild hochladen",
+    "fr": "Importer une nouvelle image",
+    "es": "Subir nueva imagen"
+  },
+  "Uploading...": {
+    "de": "Lädt hoch...",
+    "fr": "Téléversement...",
+    "es": "Subiendo..."
+  },
+  "Verifying link...": {
+    "de": "Link wird überprüft...",
+    "fr": "Vérification du lien...",
+    "es": "Verificando enlace..."
+  },
+  "Volume": {
+    "de": "Lautstärke",
+    "fr": "Volume",
+    "es": "Volumen"
+  },
+  "WEB RADIO": {
+    "de": "WEBRADIO",
+    "fr": "WEBRADIO",
+    "es": "RADIO WEB"
+  },
+  "Watch later": {
+    "de": "Später sehen",
+    "fr": "Regarder plus tard",
+    "es": "Ver más tarde"
+  },
+  "Watch on YouTube": {
+    "de": "Auf YouTube ansehen",
+    "fr": "Regarder sur YouTube",
+    "es": "Ver en YouTube"
+  },
+  "Webradio to subscribe": {
+    "de": "Webradio zum Abonnieren",
+    "fr": "Webradio à suivre",
+    "es": "Radio web para suscribirse"
+  },
+  "Welcome to RSSer!": {
+    "de": "Willkommen bei RSSer!",
+    "fr": "Bienvenue sur RSSer !",
+    "es": "¡Bienvenido a RSSer!"
+  },
+  "What's new at RSSer?": {
+    "de": "Was gibt's neues bei RSSer?",
+    "fr": "Quoi de neuf sur RSSer ?",
+    "es": "¿Qué hay de nuevo en RSSer?"
+  },
+  "Wish": {
+    "de": "Wunsch",
+    "fr": "Souhait",
+    "es": "Deseo"
+  },
+  "Wishes": {
+    "de": "Wünsche",
+    "fr": "Souhaits",
+    "es": "Deseos"
+  },
+  "Write announcement content...": {
+    "de": "Inhalt der Ankündigung schreiben...",
+    "fr": "Écrire le contenu de l'annonce...",
+    "es": "Escribe el contenido del anuncio..."
+  },
+  "You lack the necessary administrator permissions to view this page.": {
+    "de": "Dir fehlen die nötigen Administrator-Rechte, um diese Seite zu sehen.",
+    "fr": "Vous n'avez pas les droits d'administrateur nécessaires pour voir cette page.",
+    "es": "Te faltan los permisos de administrador necesarios para ver esta página."
+  },
+  "YouTube to subscribe": {
+    "de": "YouTube Kanäle zum Abonnieren",
+    "fr": "Chaînes YouTube à suivre",
+    "es": "Canales de YouTube para suscribirse"
+  },
+  "Your Name": {
+    "de": "Dein Name",
+    "fr": "Votre nom",
+    "es": "Tu nombre"
+  },
+  "Your browser does not support the video tag.": {
+    "de": "Dein Browser unterstützt dieses Video nicht.",
+    "fr": "Votre navigateur ne prend pas en charge la balise vidéo.",
+    "es": "Tu navegador no soporta la etiqueta de vídeo."
+  },
+  "Your clean, algorithmic-free hub for news, podcasts, videos, and radio. Get started by exploring our curated catalog or running the quick interactive tour.": {
+    "de": "Dein sauberer, algorithmusfreier Feed für Nachrichten, Podcasts, Videos und Radio. Starte jetzt mit der interaktiven Tour oder füge beliebte Quellen mit einem Klick hinzu.",
+    "fr": "Votre espace épuré et sans algorithme pour les actualités, podcasts, vidéos et radios. Commencez par la visite guidée ou ajoutez vos sources favorites en un clic.",
+    "es": "Tu espacio limpio y sin algoritmos para noticias, podcasts, vídeos y radio. Empieza con el recorrido interactivo o añade fuentes populares con un clic."
+  },
+  "Your password has been changed successfully.": {
+    "de": "Dein Passwort wurde erfolgreich geändert.",
+    "fr": "Votre mot de passe a été modifié avec succès.",
+    "es": "Tu contraseña se ha cambiado correctamente."
+  },
+  "https://... Insert image URL": {
+    "de": "https://... Bild-URL einfügen",
+    "fr": "https://... Insérer l'URL de l'image",
+    "es": "https://... Insertar URL de la imagen"
+  },
+  "streamed": {
+    "de": "übertragen",
+    "fr": "diffusé",
+    "es": "transmitido"
+  },
+  "{count} broken sources were deleted.": {
+    "de": "{count} fehlerhafte Quellen wurden gelöscht.",
+    "fr": "{count} sources défectueuses ont été supprimées.",
+    "es": "Se han eliminado {count} fuentes defectuosas."
+  },
+  "{count} entries found": {
+    "de": "{count} Einträge gefunden",
+    "fr": "{count} entrées trouvées",
+    "es": "{count} entradas encontradas"
+  },
+  "{count} new default sources were added successfully and existing entries were updated!": {
+    "de": "{count} neue Standard-Quellen wurden erfolgreich hinzugefügt und bestehende Einträge wurden aktualisiert!",
+    "fr": "{count} nouvelles sources par défaut ont été ajoutées avec succès et les entrées existantes ont été mises à jour !",
+    "es": "¡Se añadieron {count} nuevas fuentes predeterminadas y se actualizaron las entradas existentes!"
   }
 }

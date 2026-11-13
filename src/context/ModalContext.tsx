@@ -10,6 +10,7 @@ import {
   AlertOctagon
 } from 'lucide-react';
 import { useSettings } from './SettingsContext';
+import { tr } from '../lib/t';
 
 export type ModalVariant = 'default' | 'danger' | 'warning' | 'success' | 'info';
 
@@ -108,6 +109,12 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       text.includes('entfernen') || 
       text.includes('delete') || 
       text.includes('remove') || 
+      text.includes('supprimer') ||
+      text.includes('effacer') ||
+      text.includes('annuler') ||
+      text.includes('eliminar') ||
+      text.includes('borrar') ||
+      text.includes('cancelar') ||
       text.includes('verwerfen') || 
       text.includes('zurücksetzen') ||
       text.includes('bereinigung') ||
@@ -122,13 +129,21 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       text.includes('gespeichert') || 
       text.includes('saved') || 
       text.includes('veröffentlicht') ||
-      text.includes('published')
+      text.includes('published') ||
+      text.includes('succès') ||
+      text.includes('enregistré') ||
+      text.includes('publié') ||
+      text.includes('éxito') ||
+      text.includes('guardado') ||
+      text.includes('publicado')
     ) {
       return 'success';
     }
     if (
       text.includes('warnung') || 
       text.includes('warning') || 
+      text.includes('avertissement') ||
+      text.includes('advertencia') ||
       text.includes('achtung') ||
       text.includes('überschreitet') ||
       text.includes('warten')
@@ -286,7 +301,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
             <button
               onClick={() => handleClose(false)}
               className="absolute top-5 right-5 p-2 rounded-full text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
-              aria-label="Schließen"
+              aria-label={tr(lang, 'Close', 'Schließen')}
             >
               <X className="w-5 h-5" />
             </button>

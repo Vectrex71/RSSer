@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Bell, Calendar } from 'lucide-react';
 import { Announcement } from '../../services/announcementService';
 import { useSettings } from '../../context/SettingsContext';
+import { tr } from '../../lib/t';
 
 interface AnnouncementModalProps {
   isOpen: boolean;
@@ -44,8 +45,8 @@ export function AnnouncementModal({ isOpen, onClose, announcements }: Announceme
                 <Bell className="w-6 h-6 text-orange-500" />
               </div>
               <div>
-                <h2 className="text-2xl font-black uppercase tracking-tight">Neuigkeiten & Updates</h2>
-                <p className="text-xs opacity-50 font-bold uppercase tracking-widest">Was gibt's neues bei RSSer?</p>
+                <h2 className="text-2xl font-black uppercase tracking-tight">{tr(settings.language, 'News & Updates', 'Neuigkeiten & Updates')}</h2>
+                <p className="text-xs opacity-50 font-bold uppercase tracking-widest">{tr(settings.language, "What's new at RSSer?", "Was gibt's neues bei RSSer?")}</p>
               </div>
             </div>
             <button 
@@ -84,11 +85,14 @@ export function AnnouncementModal({ isOpen, onClose, announcements }: Announceme
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-orange-500 mb-2">
                   <Calendar className="w-3 h-3" />
                   {announcement.createdAt?.seconds 
-                    ? new Date(announcement.createdAt.seconds * 1000).toLocaleDateString(activeLang === 'de' ? 'de-DE' : 'en-US', {
-                        day: '2-digit',
-                        month: 'long',
-                        year: 'numeric'
-                      })
+                    ? new Date(announcement.createdAt.seconds * 1000).toLocaleDateString(
+                        activeLang === 'de' ? 'de-DE' : activeLang === 'fr' ? 'fr-FR' : activeLang === 'es' ? 'es-ES' : 'en-US',
+                        {
+                          day: '2-digit',
+                          month: 'long',
+                          year: 'numeric'
+                        }
+                      )
                     : '---'}
                 </div>
                 <div 

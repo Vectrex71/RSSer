@@ -29,7 +29,6 @@ export function LandingPage() {
     const dynamicGrowth = Math.max(0, Math.floor((now - baseDate) / (1000 * 60 * 60 * 4))); // 1 new source every 4 hours
     return 394 + dynamicGrowth;
   });
-  const isEn = settings.language === 'en';
 
   useEffect(() => {
     let timerId: any;
@@ -178,7 +177,15 @@ export function LandingPage() {
             <span className="text-5xl font-bold tracking-tight">RSSer News</span>
           </div>
           <h1 className="text-4xl md:text-6xl font-bold mb-6">
-            <span style={{ color: 'var(--brand-orange)' }}>{tr(settings.language, 'YOUR', 'DEIN')}</span> {tr(settings.language, 'Feed', 'Feed')}, <span style={{ color: 'var(--brand-orange)' }}>{tr(settings.language, 'YOUR', 'DEINE')}</span> {tr(settings.language, 'Rules.', 'Regeln.')}
+            {settings.language === 'de' ? (
+              <><span style={{ color: 'var(--brand-orange)' }}>DEIN</span> Feed, <span style={{ color: 'var(--brand-orange)' }}>DEINE</span> Regeln.</>
+            ) : settings.language === 'fr' ? (
+              <><span style={{ color: 'var(--brand-orange)' }}>VOTRE</span> fil, <span style={{ color: 'var(--brand-orange)' }}>VOS</span> règles.</>
+            ) : settings.language === 'es' ? (
+              <><span style={{ color: 'var(--brand-orange)' }}>TU</span> feed, <span style={{ color: 'var(--brand-orange)' }}>TUS</span> reglas.</>
+            ) : (
+              <><span style={{ color: 'var(--brand-orange)' }}>YOUR</span> Feed, <span style={{ color: 'var(--brand-orange)' }}>YOUR</span> Rules.</>
+            )}
           </h1>
           <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto mb-6">
             {tr(settings.language, 'The ultimate home for RSS, Podcasts, YouTube and Radio. (Without the noise of the World Wide Web)', 'Das ultimative Zuhause für RSS, Podcasts, YouTube und Radio. (Ohne den Lärm des World wide Webs)')}
@@ -524,10 +531,27 @@ export function LandingPage() {
 
         <div className="col-span-12 text-center py-6">
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            {tr(settings.language, 'Runs on ', 'Läuft auf ')}<span className="font-bold text-[var(--brand-orange)]">{tr(settings.language, 'ALL', 'ALLEN')}</span>{tr(settings.language, ' your devices, always up to date everywhere thanks to ', ' deinen Endgeräten, überall aktuell dank ')}<span className="font-bold text-[var(--brand-orange)]">CLOUDSYNC</span>{tr(settings.language, ' on redundant ', ' auf redundanten ')}
-            <span className="font-medium">
-              <span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span>
-            </span>{tr(settings.language, ' servers', ' Servern')}
+            {settings.language === 'de' ? (
+              <>Läuft auf <span className="font-bold text-[var(--brand-orange)]">ALLEN</span> deinen Endgeräten, überall aktuell dank <span className="font-bold text-[var(--brand-orange)]">CLOUDSYNC</span> auf redundanten{' '}
+              <span className="font-medium">
+                <span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span>
+              </span>{' '}Servern</>
+            ) : settings.language === 'fr' ? (
+              <>Fonctionne sur <span className="font-bold text-[var(--brand-orange)]">TOUS</span> vos appareils, toujours à jour partout grâce à <span className="font-bold text-[var(--brand-orange)]">CLOUDSYNC</span> sur des serveurs{' '}
+              <span className="font-medium">
+                <span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span>
+              </span>{' '}redondants</>
+            ) : settings.language === 'es' ? (
+              <>Funciona en <span className="font-bold text-[var(--brand-orange)]">TODOS</span> tus dispositivos, siempre actualizado en todas partes gracias a <span className="font-bold text-[var(--brand-orange)]">CLOUDSYNC</span> en servidores redundantes de{' '}
+              <span className="font-medium">
+                <span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span>
+              </span></>
+            ) : (
+              <>Runs on <span className="font-bold text-[var(--brand-orange)]">ALL</span> your devices, always up to date everywhere thanks to <span className="font-bold text-[var(--brand-orange)]">CLOUDSYNC</span> on redundant{' '}
+              <span className="font-medium">
+                <span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span>
+              </span>{' '}servers</>
+            )}
           </p>
 
         </div>

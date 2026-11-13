@@ -64,7 +64,6 @@ export function DiscoverPage() {
   const { category = 'feeds' } = useParams();
   const navigate = useNavigate();
   const isDark = settings.theme === 'dark';
-  const isEn = settings.language === 'en';
 
   const [isOpen, setIsOpen] = useState(false);
   const [type, setType] = useState('feeds');
@@ -91,11 +90,17 @@ export function DiscoverPage() {
   const [userFeeds, setUserFeeds] = useState<any[]>([]);
   const [userRadio, setUserRadio] = useState<any[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [visibleCount, setVisibleCount] = useState<number>(60);
+
+  useEffect(() => {
+    setVisibleCount(60);
+  }, [category, dbFilterCategory, dbFilterLanguage, searchQuery, sortBy]);
 
   useEffect(() => {
     const categoryName = category.charAt(0).toUpperCase() + category.slice(1);
-    document.title = isEn ? `${categoryName} Organize | RSSer News` : `${categoryName} organisieren | RSSer News`;
-  }, [category, isEn]);
+    const organizeWord = tr(settings.language, 'Organize', 'organisieren');
+    document.title = `${categoryName} ${organizeWord} | RSSer News`;
+  }, [category, settings.language]);
 
   useEffect(() => {
     if (category === 'feeds' || category === 'podcasts' || category === 'youtube' || category === 'radio') {
@@ -265,10 +270,10 @@ export function DiscoverPage() {
       
       setEditingSource(null);
       setEditFile(null);
-      showToast('Erfolgreich gespeichert');
+      showToast(tr(settings.language, 'Saved successfully', 'Erfolgreich gespeichert'));
     } catch (err: any) {
       console.error('Error saving source:', err);
-      const msg = err.message || 'Fehler beim Speichern der Quelle.';
+      const msg = err.message || tr(settings.language, 'Error saving source.', 'Fehler beim Speichern der Quelle.');
       setEditError(msg);
       showToast(msg);
     } finally {
@@ -280,7 +285,7 @@ export function DiscoverPage() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 8 * 1024 * 1024) {
-        showToast("Bild ist zu gross (max. 8 MB). Bitte ein kleineres Bild wählen.");
+        showToast(tr(settings.language, 'Image is too large (max. 8 MB). Please choose a smaller image.', 'Bild ist zu gross (max. 8 MB). Bitte ein kleineres Bild wählen.'));
         return;
       }
       try {
@@ -288,7 +293,7 @@ export function DiscoverPage() {
         setIcon(dataUrl);
       } catch (err: any) {
         console.error('File conversion error:', err);
-        showToast(err.message || 'Fehler beim Laden des Bildes.');
+        showToast(err.message || tr(settings.language, 'Error loading image.', 'Fehler beim Laden des Bildes.'));
       }
     }
   };
@@ -301,7 +306,7 @@ export function DiscoverPage() {
     try {
       if (type === 'radio') {
         if (!title) {
-          showToast('Titel ist für Radio Sender erforderlich.');
+          showToast(tr(settings.language, 'Title is required for radio stations.', 'Titel ist für Radio Sender erforderlich.'));
           setLoading(false);
           return;
         }
@@ -331,7 +336,7 @@ export function DiscoverPage() {
           }
         }
 
-        showToast(`"${title}" wurde erfolgreich hinzugefügt!`);
+        showToast(tr(settings.language, '"{title}" was added successfully!', '"{title}" wurde erfolgreich hinzugefügt!').replace('{title}', title));
       } else {
         const res = await fetch('/api/rss', {
           method: 'POST',
@@ -343,7 +348,7 @@ export function DiscoverPage() {
         if (res.ok) {
           fetchedData = await res.json();
         } else if (!title) {
-          throw new Error('RSS konnte nicht automatisch geladen werden. Bitte Titel manuell eingeben.');
+          throw new Error(tr(settings.language, 'Could not load RSS automatically. Please enter title manually.', 'RSS konnte nicht automatisch geladen werden. Bitte Titel manuell eingeben.'));
         }
 
         const finalTitle = title || fetchedData.title || url;
@@ -385,7 +390,7 @@ export function DiscoverPage() {
           }
         }
 
-        showToast(`"${finalTitle}" wurde erfolgreich hinzugefügt!`);
+        showToast(tr(settings.language, '"{title}" was added successfully!', '"{title}" wurde erfolgreich hinzugefügt!').replace('{title}', finalTitle));
       }
       
       setUrl('');
@@ -394,7 +399,7 @@ export function DiscoverPage() {
       setIsOpen(false);
     } catch (error: any) {
       console.error(error);
-      showToast(error.message || 'Fehler beim Hinzufügen. Bitte überprüfe die URL.');
+      showToast(error.message || tr(settings.language, 'Error adding source. Please check the URL.', 'Fehler beim Hinzufügen. Bitte überprüfe die URL.'));
     } finally {
       setLoading(false);
     }
@@ -419,14 +424,14 @@ export function DiscoverPage() {
             imageUrl: imageUrl || data.image?.url || null
           });
         } else {
-          showToast("Keine Audio-Datei in diesem Feed gefunden.");
+          showToast(tr(settings.language, 'No audio file found in this feed.', 'Keine Audio-Datei in diesem Feed gefunden.'));
         }
       } else {
-        showToast("Fehler beim Laden des Podcasts.");
+        showToast(tr(settings.language, 'Error loading podcast.', 'Fehler beim Laden des Podcasts.'));
       }
     } catch (e) {
       console.error(e);
-      showToast("Fehler beim Laden des Podcasts.");
+      showToast(tr(settings.language, 'Error loading podcast.', 'Fehler beim Laden des Podcasts.'));
     } finally {
       setPreviewingIds(prev => prev.filter(u => u !== feedUrl));
     }
@@ -436,7 +441,7 @@ export function DiscoverPage() {
     setPlayingAudio({
       title: radioTitle,
       url: streamUrl,
-      feedTitle: "Live Radio",
+      feedTitle: tr(settings.language, 'Live Radio', 'Live-Radio'),
       imageUrl: imageUrl || null
     });
   };
@@ -469,11 +474,7 @@ export function DiscoverPage() {
           const dbItems = snapshot.docs
             .filter(d => !d.data().deleted)
             .map(d => ({ id: d.id, ...d.data() }));
-          const deduped = deduplicateSources(dbItems);
-          setPublicFeeds(deduped);
-          try {
-            localStorage.setItem('rsser_public_sources_cache', JSON.stringify(deduped));
-          } catch (_) {}
+          setPublicFeeds(prev => deduplicateSources([...prev, ...dbItems]));
         }
       }, () => {
         // Silently catch permission or network error
@@ -517,8 +518,8 @@ export function DiscoverPage() {
   const handleDeleteFeed = async (id: string, isRadio: boolean) => {
     if (!auth.currentUser) return;
     const confirmed = await showConfirm(
-      settings.language === 'en' ? 'Are you sure you want to delete this entry?' : 'Möchtest du diesen Eintrag wirklich löschen?',
-      settings.language === 'en' ? 'Delete entry' : 'Eintrag löschen'
+      tr(settings.language, 'Are you sure you want to delete this entry?', 'Möchtest du diesen Eintrag wirklich löschen?'),
+      tr(settings.language, 'Delete entry', 'Eintrag löschen')
     );
     if (confirmed) {
       const targetFeed = userFeeds.find(f => f.id === id);
@@ -545,8 +546,8 @@ export function DiscoverPage() {
   const handleDeletePublicFeed = async (id: string, feedUrl?: string, feedTitle?: string) => {
     if (!isAdmin) return;
     const confirmed = await showConfirm(
-      settings.language === 'en' ? 'Are you sure you want to delete this public entry?' : 'Diesen öffentlichen Eintrag wirklich löschen?',
-      settings.language === 'en' ? 'Delete public entry' : 'Öffentlichen Eintrag löschen'
+      tr(settings.language, 'Are you sure you want to delete this public entry?', 'Diesen öffentlichen Eintrag wirklich löschen?'),
+      tr(settings.language, 'Delete public entry', 'Öffentlichen Eintrag löschen')
     );
     if (confirmed) {
       try {
@@ -572,10 +573,10 @@ export function DiscoverPage() {
           } catch (_) {}
           return next;
         });
-        showToast('Erfolgreich gelöscht');
+        showToast(tr(settings.language, 'Deleted successfully', 'Erfolgreich gelöscht'));
       } catch (err: any) {
         console.error("Failed to delete public source:", err);
-        showToast(err.message || 'Fehler beim Löschen');
+        showToast(err.message || tr(settings.language, 'Error deleting entry', 'Fehler beim Löschen'));
       }
     }
   };
@@ -617,7 +618,7 @@ export function DiscoverPage() {
 
   const handleAddFeed = async (itemTitle: string, itemUrl: string, cat: string, itemType?: string, customImageUrl?: string | null, authorInfo?: { name: string, bio?: string, avatar?: string, banner?: string, bannerOffset?: number }) => {
     if (!auth.currentUser || !itemUrl) {
-      showToast("Feed URL fehlt");
+      showToast(tr(settings.language, 'Feed URL missing', 'Feed URL fehlt'));
       return;
     }
 
@@ -633,11 +634,10 @@ export function DiscoverPage() {
           body: JSON.stringify({ url: itemUrl })
         });
           
-          if (res.ok) {
-            const data = await res.json();
-            imageUrl = data.image?.url;
-            bannerUrl = data.bannerUrl;
-          }
+        if (res.ok) {
+          const data = await res.json();
+          imageUrl = data.image?.url;
+          bannerUrl = data.bannerUrl;
         }
       }
 
@@ -663,10 +663,10 @@ export function DiscoverPage() {
       if (itemType) docData.type = itemType;
 
       await addDoc(feedsRef, docData);
-      showToast(`"${itemTitle}" wurde hinzugefügt!`);
+      showToast(tr(settings.language, '"{title}" has been added!', '"{title}" wurde hinzugefügt!').replace('{title}', itemTitle));
     } catch (error) {
       console.error(error);
-      showToast('Fehler beim Hinzufügen');
+      showToast(tr(settings.language, 'Error adding entry', 'Fehler beim Hinzufügen'));
     } finally {
       setAddingIds(prev => prev.filter(id => id !== itemTitle));
     }
@@ -674,7 +674,7 @@ export function DiscoverPage() {
 
   const handleAddRadio = async (itemTitle: string, itemUrl: string, imageUrl?: string, radioCat?: string) => {
     if (!auth.currentUser || !itemUrl) {
-      showToast("Stream URL fehlt");
+      showToast(tr(settings.language, 'Stream URL missing', 'Stream URL fehlt'));
       return;
     }
     
@@ -687,10 +687,10 @@ export function DiscoverPage() {
         category: radioCat || 'Pop',
         addedAt: Date.now()
       });
-      showToast(`"${itemTitle}" wurde hinzugefügt!`);
+      showToast(tr(settings.language, '"{title}" has been added!', '"{title}" wurde hinzugefügt!').replace('{title}', itemTitle));
     } catch (error) {
       console.error(error);
-      showToast('Fehler beim Hinzufügen');
+      showToast(tr(settings.language, 'Error adding entry', 'Fehler beim Hinzufügen'));
     } finally {
       setAddingIds(prev => prev.filter(id => id !== itemTitle));
     }
@@ -713,18 +713,23 @@ export function DiscoverPage() {
       rawList = publicFeeds.filter(p => p.type === 'radio' || p.category === 'Radio');
     }
 
-    // Extract unique categories
+    // Extract unique categories preserving canonical casing
+    const CANONICAL_CATS = [...FEED_CATEGORIES, 'True Crime', 'Comedy', 'Gaming', 'Interview', 'Radio', 'YouTube', 'Podcast', 'AI News', 'Tips & Tricks', 'Game Music', 'Heavy Metal', 'Dance / Electronic', 'Hip Hop', 'KPop'];
+    const canonicalCatMap = new Map(CANONICAL_CATS.map(c => [c.toLowerCase(), c]));
+    const normalizeCategoryName = (cat?: string) => {
+      if (!cat) return '';
+      const trimmed = cat.trim();
+      return canonicalCatMap.get(trimmed.toLowerCase()) || (trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase());
+    };
+
     const uniqueCats = ['Alle', ...Array.from(new Set(
-      rawList.map(item => {
-        if (!item.category) return null;
-        return item.category.charAt(0).toUpperCase() + item.category.slice(1).toLowerCase();
-      }).filter(Boolean)
+      rawList.map(item => normalizeCategoryName(item.category)).filter(Boolean)
     )).sort() as string[]];
 
     // Apply category, language and search filters
     let filtered = rawList.filter(item => {
       if (dbFilterCategory !== 'Alle') {
-        const itemCat = item.category?.charAt(0).toUpperCase() + item.category?.slice(1).toLowerCase();
+        const itemCat = normalizeCategoryName(item.category);
         if (itemCat !== dbFilterCategory) return false;
       }
 
@@ -784,7 +789,7 @@ export function DiscoverPage() {
     podcasts: { title: tr(settings.language, 'Podcasts to subscribe', 'Podcasts zum Abonnieren'), icon: Podcast },
     youtube: { title: tr(settings.language, 'YouTube to subscribe', 'YouTube Kanäle zum Abonnieren'), icon: Youtube },
     radio: { title: tr(settings.language, 'Webradio to subscribe', 'Webradio zum Abonnieren'), icon: Radio }
-  }[category] || { title: 'Quellen entdecken', icon: Rss };
+  }[category] || { title: tr(settings.language, 'Discover sources', 'Quellen entdecken'), icon: Rss };
 
   const HeaderIcon = categoryTitles.icon;
 
@@ -894,7 +899,7 @@ export function DiscoverPage() {
                         }`}
                       >
                         {['Pop', '60s', '70s', '80s', '90s', 'Game Music', 'Black', 'Rock', 'Heavy Metal', 'Relax', 'KPop', 'Nachrichten', 'Klassik', 'Dance / Electronic', 'Hip Hop', 'Jazz', 'Country', 'Volksmusik', 'Rap', 'Schlager', 'Techno'].map(g => (
-                          <option key={g} value={g}>{g}</option>
+                          <option key={g} value={g}>{t('cat-' + g, g)}</option>
                         ))}
                       </select>
                     ) : (
@@ -944,7 +949,7 @@ export function DiscoverPage() {
                     ) : (
                       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:border-neutral-400 cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>Eigenes Icon (opt.)</span>
+                        <span>{tr(settings.language, 'Custom icon (opt.)', 'Eigenes Icon (opt.)')}</span>
                         <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
                       </label>
                     )}
@@ -956,7 +961,7 @@ export function DiscoverPage() {
                         onChange={e => setSharePublicly(e.target.checked)} 
                         className="w-4 h-4 rounded text-neutral-900 border-neutral-300 dark:border-neutral-700 focus:ring-0"
                       />
-                      <span className="text-xs text-neutral-600 dark:text-neutral-400">Zur gemeinsamen Datenbank beitragen</span>
+                      <span className="text-xs text-neutral-600 dark:text-neutral-400">{tr(settings.language, 'Contribute to shared database', 'Zur gemeinsamen Datenbank beitragen')}</span>
                     </label>
                   </div>
 
@@ -1015,43 +1020,74 @@ export function DiscoverPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
-            {currentCategoryData.items.map((item, idx) => {
-              const isAlreadyAdded = category === 'radio'
-                ? userRadio.some(r => r.url === item.url)
-                : userFeeds.some(f => f.url === item.url);
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+              {currentCategoryData.items.slice(0, visibleCount).map((item, idx) => {
+                const isAlreadyAdded = category === 'radio'
+                  ? userRadio.some(r => r.url === item.url)
+                  : userFeeds.some(f => f.url === item.url);
 
-              const matchingItem = category === 'radio'
-                ? userRadio.find(r => r.url === item.url)
-                : userFeeds.find(f => f.url === item.url);
+                const matchingItem = category === 'radio'
+                  ? userRadio.find(r => r.url === item.url)
+                  : userFeeds.find(f => f.url === item.url);
 
-              return (
-                <DiscoverCard 
-                  key={`discover-${category}-${typeof item.id === 'string' ? item.id : ''}-${item.url || ''}-${idx}`}
-                  item={item}
-                  category={category}
-                  isAlreadyAdded={isAlreadyAdded}
-                  matchingItem={matchingItem}
-                  isAdding={addingIds.includes(item.title)}
-                  isPreviewing={previewingIds.includes(item.url)}
-                  isAdmin={isAdmin}
-                  onAdd={(targetItem, fallbackImg) => {
-                    if (category === 'radio') {
-                      handleAddRadio(targetItem.title, targetItem.url, targetItem.imageUrl || fallbackImg, targetItem.category);
-                    } else {
-                      handleAddFeed(targetItem.title, targetItem.url, targetItem.category || 'Allgemein', category, fallbackImg);
-                    }
-                  }}
-                  onDeleteUserSource={(id, isRad) => handleDeleteFeed(id, isRad)}
-                  onCardClick={handleDiscoverCardClick}
-                  onEdit={(targetItem) => setEditingSource(targetItem)}
-                  onDeletePublic={(id) => handleDeletePublicFeed(id, item.url)}
-                  onPreviewPodcast={handlePreviewPodcast}
-                  onPreviewRadio={handlePreviewRadio}`, { state: { internal: true } })}
-                />
-              );
-            })}
-          </div>
+                return (
+                  <DiscoverCard 
+                    key={`discover-${category}-${typeof item.id === 'string' ? item.id : ''}-${item.url || ''}-${idx}`}
+                    item={item}
+                    category={category}
+                    isAlreadyAdded={isAlreadyAdded}
+                    matchingItem={matchingItem}
+                    isAdding={addingIds.includes(item.title)}
+                    isPreviewing={previewingIds.includes(item.url)}
+                    isAdmin={isAdmin}
+                    onAdd={(targetItem, fallbackImg) => {
+                      if (category === 'radio') {
+                        handleAddRadio(targetItem.title, targetItem.url, targetItem.imageUrl || fallbackImg, targetItem.category);
+                      } else {
+                        handleAddFeed(targetItem.title, targetItem.url, targetItem.category || 'Allgemein', category, fallbackImg);
+                      }
+                    }}
+                    onDeleteUserSource={(id, isRad) => handleDeleteFeed(id, isRad)}
+                    onCardClick={handleDiscoverCardClick}
+                    onEdit={(targetItem) => setEditingSource(targetItem)}
+                    onDeletePublic={(id) => handleDeletePublicFeed(id, item.url)}
+                    onPreviewPodcast={handlePreviewPodcast}
+                    onPreviewRadio={handlePreviewRadio}
+                  />
+                );
+              })}
+            </div>
+
+            {visibleCount < currentCategoryData.items.length && (
+              <div className="flex flex-col items-center justify-center pt-8 pb-4 gap-3">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {tr(settings.language, 
+                    'Showing {count} of {total} sources', 
+                    'Zeige {count} von {total} Quellen'
+                  ).replace('{count}', String(Math.min(visibleCount, currentCategoryData.items.length))).replace('{total}', String(currentCategoryData.items.length))}
+                </p>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(prev => Math.min(prev + 60, currentCategoryData.items.length))}
+                    className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 transition-all shadow-xs cursor-pointer"
+                  >
+                    {tr(settings.language, '+ Load 60 more', '+ Weitere 60 Quellen laden')}
+                  </button>
+                  {currentCategoryData.items.length - visibleCount > 60 && (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(currentCategoryData.items.length)}
+                      className="px-4 py-2.5 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer"
+                    >
+                      {tr(settings.language, 'Show all', 'Alle anzeigen')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -1076,7 +1112,7 @@ export function DiscoverPage() {
             
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium mb-1 text-neutral-700 dark:text-neutral-300">Titel</label>
+                <label className="block text-xs font-medium mb-1 text-neutral-700 dark:text-neutral-300">{tr(settings.language, 'Title', 'Titel')}</label>
                 <input 
                   type="text" 
                   value={editingSource.title || ''} 
@@ -1109,7 +1145,7 @@ export function DiscoverPage() {
                   >
                     <option value="">{tr(settings.language, 'Please select...', 'Auswählen...')}</option>
                     {['Pop', '60s', '70s', '80s', '90s', 'Game Music', 'Black', 'Rock', 'Heavy Metal', 'Relax', 'KPop', 'Nachrichten', 'Klassik', 'Dance / Electronic', 'Hip Hop', 'Jazz', 'Country', 'Volksmusik', 'Rap', 'Schlager', 'Techno'].map(g => (
-                      <option key={g} value={g}>{g}</option>
+                      <option key={g} value={g}>{t('cat-' + g, g)}</option>
                     ))}
                   </select>
                     ) : (editingSource.isPodcast || editingSource.type === 'podcasts') ? (
@@ -1157,7 +1193,7 @@ export function DiscoverPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
-                    {(editingSource.isPodcast || editingSource.type === 'podcasts') ? 'Podcast Cover / Artwork' : 'Icon / Logo'}
+                    {(editingSource.isPodcast || editingSource.type === 'podcasts') ? tr(settings.language, 'Podcast Cover / Artwork', 'Podcast Cover / Artwork') : tr(settings.language, 'Icon / Logo', 'Icon / Logo')}
                   </label>
                   {(editFile || editingSource.imageUrl || editingSource.faviconUrl) && (
                     <button
@@ -1169,7 +1205,7 @@ export function DiscoverPage() {
                       className="text-xs text-red-500 hover:text-red-600 flex items-center gap-1 font-semibold"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      Cover entfernen
+                      {tr(settings.language, 'Remove cover', 'Cover entfernen')}
                     </button>
                   )}
                 </div>
@@ -1203,7 +1239,7 @@ export function DiscoverPage() {
                           faviconUrl: editingSource.isRadio ? e.target.value : editingSource.faviconUrl
                         });
                       }}
-                      placeholder="https://... Bild-URL einfügen"
+                      placeholder={tr(settings.language, 'https://... Insert image URL', 'https://... Bild-URL einfügen')}
                       className={`w-full px-3 py-1.5 text-xs rounded-lg border ${isDark ? 'bg-neutral-800 border-neutral-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-800'} outline-none`}
                     />
                     <div className="flex items-center gap-2">
@@ -1226,7 +1262,7 @@ export function DiscoverPage() {
                         }`}
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        {editFile ? 'Anderes Bild wählen' : 'Datei hochladen'}
+                        {editFile ? tr(settings.language, 'Choose another image', 'Anderes Bild wählen') : tr(settings.language, 'Upload file', 'Datei hochladen')}
                       </label>
                       <span className="text-[10px] text-neutral-400">JPG, PNG, WebP (max 512px)</span>
                     </div>
@@ -1247,7 +1283,7 @@ export function DiscoverPage() {
                   disabled={editUploading}
                   className="w-full bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-semibold py-2.5 px-4 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 text-sm shadow-sm"
                 >
-                  {editUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Speichern'}
+                  {editUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : tr(settings.language, 'Save', 'Speichern')}
                 </button>
               </div>
             </form>

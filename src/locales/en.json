@@ -111,6 +111,11 @@
   "cat-Interviews": "Interviews",
   "cat-Tips & Tricks": "Tips & Tricks",
   "cat-Tutorials": "Tutorials",
+  "cat-True Crime": "True Crime",
+  "cat-Comedy": "Comedy",
+  "cat-Gaming": "Gaming",
+  "cat-Interview": "Interview",
+  "cat-Radio": "Radio",
   "detailed-bio-placeholder": "Describe yourself a little more for your readers...",
   "limit-support-title": "Support",
   "limit-wishes-title": "Feature Requests",
@@ -185,11 +190,5 @@
   "auth-error-invalid-email": "The email address is invalid.",
   "auth-error-too-many-requests": "Too many attempts. Please wait a moment.",
   "auth-error-default": "Error sending email.",
-  "auth-error-referer-blocked": "Requests from this domain are blocked. Please authorize 'rsser.syn-labs.app' in the Google Cloud API key restrictions and Firebase authorized domains settings.",
-  "migration-badge": "Notice",
-  "migration-notice-text-prefix": "From ",
-  "migration-notice-date": "November 13, 2026",
-  "migration-notice-text-middle": ", RSSer will move exclusively to ",
-  "migration-notice-text-suffix": ".",
-  "migration-notice-close": "Dismiss notice"
+  "auth-error-referer-blocked": "Requests from this domain are blocked. Please authorize 'rsser.syn-labs.app' in the Google Cloud API key restrictions and Firebase authorized domains settings."
 }

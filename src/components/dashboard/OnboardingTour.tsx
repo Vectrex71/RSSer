@@ -345,11 +345,11 @@ export function OnboardingTour() {
 
   // Translations for buttons
   const uiLabels = {
-    de: { next: 'Weiter', back: 'Zurück', skip: 'Überspringen', finish: 'Fertig' },
-    en: { next: 'Next', back: 'Back', skip: 'Skip', finish: 'Finish' },
-    fr: { next: 'Suivant', back: 'Retour', skip: 'Passer', finish: 'Terminer' },
-    es: { next: 'Siguiente', back: 'Atrás', skip: 'Omitir', finish: 'Terminar' }
-  }[lang] || { next: 'Next', back: 'Back', skip: 'Skip', finish: 'Finish' };
+    de: { next: 'Weiter', back: 'Zurück', skip: 'Überspringen', finish: 'Fertig', step: 'Schritt', of: 'von' },
+    en: { next: 'Next', back: 'Back', skip: 'Skip', finish: 'Finish', step: 'Step', of: 'of' },
+    fr: { next: 'Suivant', back: 'Retour', skip: 'Passer', finish: 'Terminer', step: 'Étape', of: 'sur' },
+    es: { next: 'Siguiente', back: 'Atrás', skip: 'Omitir', finish: 'Terminar', step: 'Paso', of: 'de' }
+  }[lang] || { next: 'Next', back: 'Back', skip: 'Skip', finish: 'Finish', step: 'Step', of: 'of' };
 
   return (
     <div className={`fixed inset-0 z-[9999] overflow-hidden select-none font-sans ${isCentered ? 'flex items-center justify-center p-4' : ''}`}>
@@ -437,7 +437,7 @@ export function OnboardingTour() {
           {/* Header */}
           <div className="flex items-center justify-between mb-3 shrink-0">
             <span className="text-[10px] uppercase tracking-widest font-mono text-orange-500 font-bold">
-              Step {stepIndex + 1} of {steps.length}
+              {uiLabels.step} {stepIndex + 1} {uiLabels.of} {steps.length}
             </span>
             <button
               onClick={handleComplete}

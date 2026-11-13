@@ -1,6 +1,7 @@
 
 import { useSettings } from '../context/SettingsContext';
 import { useTranslation } from '../hooks/useTranslation';
+import { tr } from '../lib/t';
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings as SettingsIcon, Upload, Download, Camera, Trash2, Check, User as UserIcon, Loader2, Mail, LogIn } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -316,14 +317,12 @@ export function SettingsPage() {
                       {uploadingAvatar ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>{settings.language === 'en' ? 'Uploading...' : 'Lädt hoch...'}</span>
+                          <span>{tr(settings.language, 'Uploading...', 'Lädt hoch...')}</span>
                         </>
                       ) : (
                         <>
                           <Camera className="w-3.5 h-3.5" />
-                          <span>{settings.language === 'en' ? 'Change Photo' :
-                                settings.language === 'fr' ? 'Changer la photo' :
-                                settings.language === 'es' ? 'Cambiar foto' : 'Foto ändern'}</span>
+                          <span>{tr(settings.language, 'Change Photo', 'Foto ändern')}</span>
                         </>
                       )}
                     </button>
@@ -333,7 +332,7 @@ export function SettingsPage() {
                         type="button"
                         onClick={handleRemoveAvatar}
                         disabled={uploadingAvatar}
-                        title={settings.language === 'en' ? 'Remove picture' : 'Foto entfernen'}
+                        title={tr(settings.language, 'Remove picture', 'Foto entfernen')}
                         className={`p-1.5 rounded-xl text-xs transition-all border cursor-pointer ${
                           themeDark 
                             ? 'border-white/10 text-neutral-400 hover:text-red-400 hover:bg-red-500/10' 
@@ -361,7 +360,7 @@ export function SettingsPage() {
                       type="text"
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
-                      placeholder={settings.language === 'en' ? 'Your Name' : 'Dein Name'}
+                      placeholder={tr(settings.language, 'Your Name', 'Dein Name')}
                       maxLength={50}
                       className={`w-full px-3.5 py-2 text-sm rounded-xl border transition-all focus:outline-none focus:ring-2 focus:ring-orange-500 ${
                         themeDark 
@@ -385,10 +384,10 @@ export function SettingsPage() {
                     ) : nameSaved ? (
                       <>
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>{settings.language === 'en' ? 'Saved' : 'Gespeichert'}</span>
+                        <span>{tr(settings.language, 'Saved', 'Gespeichert')}</span>
                       </>
                     ) : (
-                      <span>{settings.language === 'en' ? 'Save' : 'Speichern'}</span>
+                      <span>{tr(settings.language, 'Save', 'Speichern')}</span>
                     )}
                   </button>
                 </form>
@@ -409,12 +408,10 @@ export function SettingsPage() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold">
-                    {settings.language === 'en' ? 'Not signed in' : 'Nicht angemeldet'}
+                    {tr(settings.language, 'Not signed in', 'Nicht angemeldet')}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {settings.language === 'en' 
-                      ? 'Sign in to sync your avatar and settings across all devices.' 
-                      : 'Melde dich an, um dein Profilbild und deine Einstellungen geräteübergreifend zu synchronisieren.'}
+                    {tr(settings.language, 'Sign in to sync your avatar and settings across all devices.', 'Melde dich an, um dein Profilbild und deine Einstellungen geräteübergreifend zu synchronisieren.')}
                   </p>
                 </div>
               </div>
@@ -423,7 +420,7 @@ export function SettingsPage() {
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{settings.language === 'en' ? 'Sign In' : 'Anmelden'}</span>
+                <span>{tr(settings.language, 'Sign In', 'Anmelden')}</span>
               </Link>
             </div>
           )}
@@ -575,7 +572,7 @@ export function SettingsPage() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex flex-col">
                 <span className="font-semibold">{t('share-publicly') || 'Zur gemeinsamen Quellendatenbank beitragen'}</span>
-                <span className="text-xs text-gray-500">{t('share-publicly-desc') || 'Neue Inhalte standardmäßig zur allgemeinen Entdecken-Datenbank hinzufügen.'}</span>
+                <span className="text-xs text-gray-500">{t('share-publicly-desc') || 'Neue Inhalte standardmäßig zur allgemeinen Organisieren-Datenbank hinzufügen.'}</span>
               </div>
               <button 
                 onClick={() => setShareSourcesPublicly(!settings.shareSourcesPublicly)}
@@ -662,10 +659,10 @@ export function SettingsPage() {
               <div className="flex gap-2">
                 <input type="file" ref={fileInputRef} className="hidden" accept=".opml,.xml" onChange={handleImportOPML} />
                 <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all">
-                  <Download className="w-4 h-4" /> Import
+                  <Download className="w-4 h-4" /> {tr(settings.language, 'Import', 'Importieren')}
                 </button>
                 <button onClick={handleExportOPML} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all">
-                  <Upload className="w-4 h-4" /> Export
+                  <Upload className="w-4 h-4" /> {tr(settings.language, 'Export', 'Exportieren')}
                 </button>
               </div>
             </div>

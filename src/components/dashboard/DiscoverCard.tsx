@@ -58,42 +58,96 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
   const { t } = useTranslation();
   const isDark = settings.theme === 'dark';
 
-  // Compute domain & fallbacks
-  const domain = item.url ? getRootDomain(item.url) : null;
+  const isPodcast = category === 'podcasts' || item.type === 'podcasts' || item.isPodcast;
 
-  // Compute image based on category
-  let calculatedImage: string | null = item.imageUrl || item.faviconUrl || null;
-
-
-
-  if (category === 'podcasts') {
-    const lowerTitle = (item.title || '').toLowerCase();
-    const lowerUrl = (item.url || '').toLowerCase();
-    if (calculatedImage && typeof calculatedImage === 'string' && calculatedImage.includes('mza_11977799580453303866')) {
-      calculatedImage = null;
+  // Compute domain & fallbacks using best host
+  const bestHost = React.useMemo(() => {
+    const genericHosts = new Set([
+      'feeds.feedburner.com', 'feedburner.com', 'anchor.fm', 'feed.podbean.com',
+      'podbean.com', 'buzzsprout.com', 'feeds.buzzsprout.com', 'transistor.fm',
+      'feeds.transistor.fm', 'simplecast.com', 'feeds.simplecast.com',
+      'megaphone.fm', 'feeds.megaphone.fm', 'rss.com', 'media.rss.com',
+      'spreaker.com', 'omnycontent.com', 'libsyn.com', 'feeds.libsyn.com',
+      'rss.app', 'feedproxy.google.com', 'podcaster.de', 'letscast.fm'
+    ]);
+    for (const rawUrl of [item.htmlUrl, item.url]) {
+      if (!rawUrl) continue;
+      try {
+        const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+        if (hostname && !genericHosts.has(hostname)) return hostname;
+      } catch (_) {}
     }
-    if (!calculatedImage && (lowerTitle.includes('bits und so') || lowerTitle.includes('bitsundso') || lowerUrl.includes('bitsundso') || lowerUrl.includes('bits-und-so'))) {
-      calculatedImage = "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/bf/16/da/bf16da2d-abfa-ee92-a16f-cb9629b35b67/mza_18047970425501861730.png/600x600bb.jpg";
+    for (const rawUrl of [item.htmlUrl, item.url]) {
+      if (!rawUrl) continue;
+      try {
+        const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+        if (hostname) return hostname;
+      } catch (_) {}
     }
-    if (calculatedImage && !calculatedImage.startsWith('/') && !calculatedImage.startsWith('data:') && !calculatedImage.startsWith('blob:') && !calculatedImage.includes('/api/image-proxy')) {
-      const knownDirectHosts = [
-        'mzstatic.com', 'ytimg.com', 'spotifycdn.com', 'megaphone.fm', 'libsyn.com', 
-        'podigee.com', 'podigee.io', 'anchor.fm', 'acast.com', 'fireside.fm', 'blubrry.com', 
-        'podbean.com', 'art19.com', 'audioboom.com', 'radiopublic.com', 'captivate.fm', 
-        'transistor.fm', 'buzzsprout.com', 'castos.com', 'simplecast.com', 'rss.com', 
-        'spreaker.com', 'pinecast.com', 'omnycontent.com', 'omny.fm', 'podiant.co', 
-        'squarespace-cdn.com', 'wp.com', 'twimg.com', 'pbs.twimg.com', 'podcaster.de',
-        'jiggyboy.com', 'letscast.fm', 'amazonaws.com', 'cloudfront.net', 'podcasts.com'
-      ];
-      if (!knownDirectHosts.some(host => calculatedImage?.toLowerCase().includes(host))) {
-        calculatedImage = `/api/image-proxy?url=${encodeURIComponent(calculatedImage)}`;
+    return null;
+  }, [item.htmlUrl, item.url]);
+
+  const domain = bestHost || (item.url ? getRootDomain(item.url) : null);
+
+  const getInitialImage = React.useCallback((): string | null => {
+    let raw = item.imageUrl || item.faviconUrl || null;
+    if (isPodcast) {
+      const lowerTitle = (item.title || '').toLowerCase();
+      const lowerUrl = (item.url || '').toLowerCase();
+      if (raw && typeof raw === 'string' && raw.includes('mza_11977799580453303866')) {
+        raw = null;
+      }
+      if (!raw && (lowerTitle.includes('bits und so') || lowerTitle.includes('bitsundso') || lowerUrl.includes('bitsundso') || lowerUrl.includes('bits-und-so'))) {
+        raw = "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/bf/16/da/bf16da2d-abfa-ee92-a16f-cb9629b35b67/mza_18047970425501861730.png/600x600bb.jpg";
       }
     }
-  }
+    if (raw) return raw;
+    if (bestHost) {
+      return `https://www.google.com/s2/favicons?domain=${bestHost}&sz=128`;
+    }
+    return null;
+  }, [item.imageUrl, item.faviconUrl, item.title, item.url, isPodcast, bestHost]);
 
-  if (!calculatedImage && domain) {
-    calculatedImage = `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
-  }
+  const [currentImg, setCurrentImg] = React.useState<string | null>(getInitialImage);
+  const [imgErrorStage, setImgErrorStage] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    setCurrentImg(getInitialImage());
+    setImgErrorStage(0);
+  }, [getInitialImage]);
+
+  // For podcasts without cover, look up iTunes cover automatically
+  React.useEffect(() => {
+    if (isPodcast && !item.imageUrl && item.title) {
+      let active = true;
+      fetch(`/api/podcast-cover?title=${encodeURIComponent(item.title)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (active && data?.coverUrl) {
+            setCurrentImg(data.coverUrl);
+          }
+        })
+        .catch(() => {});
+      return () => { active = false; };
+    }
+  }, [isPodcast, item.imageUrl, item.title]);
+
+  const handleImageError = () => {
+    if (imgErrorStage === 0 && bestHost) {
+      // Step 1 fallback: DuckDuckGo favicon
+      setImgErrorStage(1);
+      setCurrentImg(`https://icons.duckduckgo.com/ip3/${bestHost}.ico`);
+    } else if (imgErrorStage === 1 && bestHost) {
+      // Step 2 fallback: Root domain Google Favicon
+      setImgErrorStage(2);
+      const root = getRootDomain(bestHost);
+      setCurrentImg(`https://www.google.com/s2/favicons?domain=${root || bestHost}&sz=128`);
+    } else {
+      // Step 3: No valid image found, show styled icon
+      setImgErrorStage(3);
+      setCurrentImg(null);
+    }
+  };
 
   // Accent color themes
   const accentTheme = {
@@ -140,10 +194,10 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
 
   // Standard Clean Editorial Card Layout for Feeds, Podcasts, YouTube, Radio
   const categoryLabel = item.category ? t('cat-' + item.category, item.category) : t('cat-' + category, category);
-  const displayTitle = item.title || 'Ohne Titel';
+  const displayTitle = item.title || tr(settings.language, 'Untitled', 'Ohne Titel');
   const displaySubtitle = category === 'podcasts' 
     ? (item.author || domain || 'Podcast') 
-    : (domain || (category === 'youtube' ? 'YouTube Kanal' : ''));
+    : (domain || (category === 'youtube' ? tr(settings.language, 'YouTube Channel', 'YouTube Kanal') : ''));
 
   return (
     <div 
@@ -171,7 +225,7 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
                 }); 
               }} 
               className="p-1 rounded-md hover:bg-white/20 text-white transition-colors" 
-              title="Bearbeiten"
+              title={tr(settings.language, 'Edit', 'Bearbeiten')}
             >
               <Edit3 className="w-3 h-3" />
             </button>
@@ -195,26 +249,26 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
       {/* Larger Favicon (48x48px) */}
       <div className="relative shrink-0">
         <div className="w-12 h-12 rounded-xl border border-neutral-200/80 dark:border-neutral-750 bg-white dark:bg-neutral-800 flex items-center justify-center overflow-hidden shadow-2xs">
-          {calculatedImage ? (
+          {currentImg ? (
             <img 
               loading="lazy" 
-              src={calculatedImage} 
+              src={currentImg} 
               alt="" 
               className="w-full h-full object-cover" 
               referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                const fallbackEl = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallbackEl) fallbackEl.style.display = 'flex';
-              }}
+              onError={handleImageError}
             />
-          ) : null}
-          <div 
-            className={`w-full h-full flex items-center justify-center font-bold text-base uppercase select-none ${accentTheme.text} ${accentTheme.bgSubtle}`}
-            style={{ display: calculatedImage ? 'none' : 'flex' }}
-          >
-            {displayTitle.charAt(0).toUpperCase()}
-          </div>
+          ) : (
+            <div 
+              className={`w-full h-full flex flex-col items-center justify-center select-none transition-colors ${accentTheme.text} ${accentTheme.bgSubtle}`}
+            >
+              {category === 'podcasts' ? <PodcastIcon className="w-5 h-5 opacity-80" /> :
+               category === 'youtube' ? <YoutubeIcon className="w-5 h-5 opacity-80" /> :
+               category === 'radio' ? <RadioIcon className="w-5 h-5 opacity-80" /> :
+               category === 'feeds' ? <RssIcon className="w-5 h-5 opacity-80" /> :
+               <span className="font-bold text-sm tracking-tight">{displayTitle.slice(0, 2).trim().toUpperCase()}</span>}
+            </div>
+          )}
         </div>
       </div>
 
@@ -251,12 +305,12 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
         {category === 'podcasts' && onPreviewPodcast && (
           <button 
             type="button"
-            title="Folge vorhören" 
+            title={tr(settings.language, 'Preview episode', 'Folge vorhören')} 
             disabled={isPreviewing} 
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onPreviewPodcast(item.url, displayTitle, calculatedImage);
+              onPreviewPodcast(item.url, displayTitle, currentImg);
             }} 
             className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-950/40 transition-colors"
           >
@@ -267,11 +321,11 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
         {category === 'radio' && onPreviewRadio && (
           <button 
             type="button"
-            title="Radio abspielen" 
+            title={tr(settings.language, 'Play radio', 'Radio abspielen')} 
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onPreviewRadio(item.url, displayTitle, calculatedImage);
+              onPreviewRadio(item.url, displayTitle, currentImg);
             }} 
             className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950/40 transition-colors"
           >
@@ -301,7 +355,7 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onAdd(item, calculatedImage);
+              onAdd(item, currentImg);
             }}
             disabled={isAdding}
             className={`inline-flex items-center justify-center w-8 h-8 rounded-xl transition-all active:scale-95 disabled:opacity-50 shrink-0 ${accentTheme.button}`}

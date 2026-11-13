@@ -143,7 +143,7 @@ export function Header() {
   const isProfile = location.pathname === '/profile';
 
   useEffect(() => {
-    document.title = pageTitle === 'Organisieren' || pageTitle === 'Organize' || pageTitle === 'Entdecken' || pageTitle === 'Discover' ? 'RSSer News' : `${pageTitle} | RSSer News`;
+    document.title = ['Organisieren', 'Organize', 'Organiser', 'Organizar', 'Entdecken', 'Discover'].includes(pageTitle) ? 'RSSer News' : `${pageTitle} | RSSer News`;
   }, [pageTitle]);
 
   const showToast = (msg: string) => {
@@ -187,14 +187,12 @@ export function Header() {
       {settings.isQuotaExceeded && (
         <div className="bg-red-500 text-white text-[10px] py-1 px-4 text-center font-bold uppercase tracking-widest relative z-[101] flex items-center justify-center gap-4">
           <span>
-            {settings.language === 'de' 
-              ? "DATENBANK-QUOTE ÜBERSCHRITTEN - DEINE DATEN SIND SICHER - EINIGE FUNKTIONEN SIND VORÜBERGEHEND EINGESCHRÄNKT"
-              : "DATABASE QUOTA EXCEEDED - YOUR DATA IS SAFE - SOME FEATURES MAY BE LIMITED UNTIL RESET"}
+            {tr(settings.language, 'DATABASE QUOTA EXCEEDED - YOUR DATA IS SAFE - SOME FEATURES MAY BE LIMITED UNTIL RESET', 'DATENBANK-QUOTE ÜBERSCHRITTEN - DEINE DATEN SIND SICHER - EINIGE FUNKTIONEN SIND VORÜBERGEHEND EINGESCHRÄNKT')}
           </span>
           <button 
             onClick={() => setQuotaExceeded(false)}
             className="hover:bg-white/20 p-0.5 rounded transition-colors"
-            title="Schließen"
+            title={tr(settings.language, 'Close', 'Schließen')}
           >
             <Menu className="w-3 h-3 rotate-45" />
           </button>
@@ -289,7 +287,13 @@ export function Header() {
                 }
               }
               
-              const text = cat === 'feeds' ? t('rss-feeds') : cat === 'news' ? 'Admin News' : cat === 'messages' ? 'Support & Wünsche' : t(cat) || cat;
+              const text = cat === 'feeds'
+                ? t('rss-feeds')
+                : cat === 'news'
+                  ? tr(settings.language, 'Admin News', 'Admin-News')
+                  : cat === 'messages'
+                    ? tr(settings.language, 'Support & Wishes', 'Support & Wünsche')
+                    : t(cat) || cat;
               
               return (
               <button 

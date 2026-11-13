@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Radio, Youtube, Podcast, Rss, Compass, Shield, Bell, Play } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useTranslation } from '../../hooks/useTranslation';
+import { tr } from '../../lib/t';
 import { NavLink } from 'react-router-dom';
 import { auth } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -133,7 +134,7 @@ export function Sidebar() {
                   {settings.sidebarVisible && (
                     <div className="min-w-0 flex-1 text-left">
                       <p className="text-xs font-bold truncate">{playingAudio.title}</p>
-                      <p className="text-[10px] opacity-60 truncate">{settings.language === 'en' ? 'Click to restore player' : 'Klicken zum Maximieren'}</p>
+                      <p className="text-[10px] opacity-60 truncate">{tr(settings.language, 'Click to restore player', 'Klicken zum Maximieren')}</p>
                     </div>
                   )}
                 </button>

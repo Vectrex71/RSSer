@@ -4,7 +4,6 @@ import { useSettings } from '../context/SettingsContext';
 
 export function Footer() {
   const { settings } = useSettings();
-  const isEn = settings.language === 'en';
   return (
     <footer className="py-6 px-6 bg-gray-200 dark:bg-black text-gray-700 dark:text-gray-300 text-sm flex flex-col items-center justify-center gap-2 mt-auto">
       <div className="flex items-center gap-6">

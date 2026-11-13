@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useMedia } from '../../context/MediaContext';
 import { useSettings } from '../../context/SettingsContext';
+import { tr } from '../../lib/t';
 import { 
   FileText, X, ExternalLink, AlertTriangle, Check, Loader2, Minimize2, Maximize2,
   Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Radio, AlertCircle
@@ -264,7 +265,7 @@ export function GlobalMediaPlayer() {
           }}
           onError={() => {
             setIsBuffering(false);
-            setAudioError('Stream temporär nicht erreichbar');
+            setAudioError(tr(settings.language, 'Stream temporarily unavailable', 'Stream temporär nicht erreichbar'));
           }}
         />
       )}
@@ -323,7 +324,7 @@ export function GlobalMediaPlayer() {
                     </div>
                   )}
                 </div>
-                <p className="text-[11px] opacity-60 truncate">{playingAudio.feedTitle || (isLiveStream ? 'Live Radio' : 'Audio Stream')}</p>
+                <p className="text-[11px] opacity-60 truncate">{playingAudio.feedTitle || (isLiveStream ? tr(settings.language, 'Live Radio', 'Live Radio') : tr(settings.language, 'Audio Stream', 'Audiostream'))}</p>
                 {audioError && (
                   <p className="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5 truncate">
                     <AlertCircle className="w-3 h-3 shrink-0" />
@@ -339,7 +340,7 @@ export function GlobalMediaPlayer() {
                 <button
                   onClick={() => handleSkip(-15)}
                   className="p-1.5 md:p-2 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors"
-                  title="15s zurück"
+                  title={tr(settings.language, '15s back', '15s zurück')}
                 >
                   <RotateCcw className="w-4 h-4 md:w-4.5 md:h-4.5" />
                 </button>
@@ -349,7 +350,7 @@ export function GlobalMediaPlayer() {
                 onClick={togglePlay}
                 disabled={isBuffering && !audioError}
                 className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-orange-500/25 transition-all"
-                title={isPlaying ? 'Pause' : 'Play'}
+                title={isPlaying ? tr(settings.language, 'Pause', 'Pause') : tr(settings.language, 'Play', 'Abspielen')}
               >
                 {isBuffering ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -364,7 +365,7 @@ export function GlobalMediaPlayer() {
                 <button
                   onClick={() => handleSkip(30)}
                   className="p-1.5 md:p-2 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors"
-                  title="30s vor"
+                  title={tr(settings.language, '30s forward', '30s vor')}
                 >
                   <RotateCw className="w-4 h-4 md:w-4.5 md:h-4.5" />
                 </button>
@@ -374,7 +375,7 @@ export function GlobalMediaPlayer() {
                 <button
                   onClick={cycleSpeed}
                   className="px-2 py-1 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 transition-colors ml-1"
-                  title="Wiedergabegeschwindigkeit ändern"
+                  title={tr(settings.language, 'Change playback speed', 'Wiedergabegeschwindigkeit ändern')}
                 >
                   {playbackRate}x
                 </button>
@@ -388,7 +389,7 @@ export function GlobalMediaPlayer() {
                 <button
                   onClick={toggleMute}
                   className="text-neutral-400 hover:text-white transition-colors p-1"
-                  title={isMuted ? 'Ton an' : 'Stumm'}
+                  title={isMuted ? tr(settings.language, 'Unmute', 'Ton an') : tr(settings.language, 'Mute', 'Stumm')}
                 >
                   {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
                 </button>
@@ -400,7 +401,7 @@ export function GlobalMediaPlayer() {
                   value={isMuted ? 0 : volume}
                   onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
                   className="w-16 h-1 accent-orange-500 cursor-pointer bg-white/20 rounded-lg"
-                  title="Lautstärke"
+                  title={tr(settings.language, 'Volume', 'Lautstärke')}
                 />
               </div>
 
@@ -415,7 +416,7 @@ export function GlobalMediaPlayer() {
               <button 
                 onClick={() => setIsAudioMinimized(true)}
                 className={`p-2 rounded-full transition-all flex items-center justify-center border ${isDark ? 'bg-white/5 hover:bg-white/10 border-white/10' : 'bg-black/5 hover:bg-black/10 border-black/10'}`}
-                title="Minimieren"
+                title={tr(settings.language, 'Minimize', 'Minimieren')}
               >
                 <Minimize2 className="w-4 h-4" />
               </button>
@@ -423,7 +424,7 @@ export function GlobalMediaPlayer() {
               <button 
                 onClick={() => setPlayingAudio(null)}
                 className={`p-2 rounded-full transition-all flex items-center justify-center border ${isDark ? 'bg-white/5 hover:bg-white/10 border-white/10' : 'bg-black/5 hover:bg-black/10 border-black/10'}`}
-                title="Schließen"
+                title={tr(settings.language, 'Close', 'Schließen')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -455,9 +456,9 @@ export function GlobalMediaPlayer() {
             <div className="flex items-center justify-between w-full z-10 relative px-1 pt-0.5 text-[11px] opacity-70">
               <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span>Live Broadcast</span>
+                <span>{tr(settings.language, 'Live Broadcast', 'Live-Übertragung')}</span>
               </div>
-              <span className="font-mono text-[10px]">{formatTime(currentTime)} übertragen</span>
+              <span className="font-mono text-[10px]">{formatTime(currentTime)} {tr(settings.language, 'streamed', 'übertragen')}</span>
             </div>
           )}
         </div>
@@ -472,7 +473,7 @@ export function GlobalMediaPlayer() {
               <button 
                 onClick={() => setPlayingVideo(null)}
                 className="p-2 rounded-full bg-black/80 hover:bg-black text-white transition-colors border border-white/20 pointer-events-auto cursor-pointer"
-                title="Video schließen"
+                title={tr(settings.language, 'Close video', 'Video schließen')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -495,7 +496,7 @@ export function GlobalMediaPlayer() {
                   rel="noopener noreferrer" 
                   className="text-neutral-400 hover:text-white transition-colors flex items-center gap-1.5"
                 >
-                  <span>Auf YouTube ansehen</span>
+                  <span>{tr(settings.language, 'Watch on YouTube', 'Auf YouTube ansehen')}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
 

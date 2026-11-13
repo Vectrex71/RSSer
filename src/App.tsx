@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { LoginPage } from './components/LoginPage';
-import { SettingsProvider } from './context/SettingsContext';
+import { SettingsProvider, useSettings } from './context/SettingsContext';
+import { tr } from './lib/t';
 import { ModalProvider } from './context/ModalContext';
 import { MediaProvider } from './context/MediaContext';
 import { PlanProvider } from './context/PlanContext';
@@ -19,7 +20,6 @@ import { RadioPage } from './components/dashboard/RadioPage';
 import { AppShell } from './components/layout/AppShell';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { DomainMigrationNotice } from './components/DomainMigrationNotice';
 import { GlobalMediaPlayer } from './components/layout/GlobalMediaPlayer';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -46,6 +46,7 @@ function ScrollToHash() {
 }
 
 function HomeRoute() {
+  const { settings } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
   const [checking, setChecking] = useState(() => {
@@ -91,7 +92,7 @@ function HomeRoute() {
           />
           <Loader2 className="w-8 h-8 animate-spin text-[var(--brand-orange)]" />
           <p className="text-xs font-mono tracking-[0.25em] uppercase text-neutral-500 dark:text-white/60">
-            VERBINDEN...
+            {tr(settings.language, 'CONNECTING...', 'VERBINDEN...')}
           </p>
         </div>
       </div>
@@ -120,7 +121,6 @@ export default function App() {
         <ModalProvider>
           <PlanProvider>
             <MediaProvider>
-              <DomainMigrationNotice />
               <Routes>
               <Route path="/" element={<HomeRoute />} />
               <Route path="/impressum" element={<><Header /><ImpressumPage /><Footer /></>} />

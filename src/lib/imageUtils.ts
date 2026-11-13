@@ -4,16 +4,32 @@
  * so documents never exceed Firestore's 1MB document size limit.
  */
 
+import { tr } from './t';
+
+function getCurrentLang(): 'de' | 'en' | 'fr' | 'es' {
+  try {
+    const raw = localStorage.getItem('rsser-settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.language === 'en' || parsed?.language === 'fr' || parsed?.language === 'es' || parsed?.language === 'de') {
+        return parsed.language;
+      }
+    }
+  } catch (e) {}
+  return 'de';
+}
+
 export async function processImageFile(file: File, maxSize: number = 400): Promise<string> {
+  const lang = getCurrentLang();
   // If SVG, read directly as Data URL
   if (file.type === 'image/svg+xml') {
     if (file.size > 300 * 1024) {
-      throw new Error('Die SVG-Datei ist zu gross (max. 300 KB).');
+      throw new Error(tr(lang, 'The SVG file is too large (max. 300 KB).', 'Die SVG-Datei ist zu gross (max. 300 KB).'));
     }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => resolve(e.target?.result as string);
-      reader.onerror = () => reject(new Error('Fehler beim Lesen der SVG-Datei'));
+      reader.onerror = () => reject(new Error(tr(lang, 'Error reading the SVG file.', 'Fehler beim Lesen der SVG-Datei')));
       reader.readAsDataURL(file);
     });
   }
@@ -86,7 +102,7 @@ export async function processImageFile(file: File, maxSize: number = 400): Promi
           if (rawDataUrl && rawDataUrl.length < 300000) {
             resolve(rawDataUrl);
           } else {
-            reject(new Error('Das Bild konnte nicht optimiert werden. Bitte wähle eine kleinere JPG- oder PNG-Datei.'));
+            reject(new Error(tr(lang, 'The image could not be optimized. Please choose a smaller JPG or PNG file.', 'Das Bild konnte nicht optimiert werden. Bitte wähle eine kleinere JPG- oder PNG-Datei.')));
           }
         }
       };
@@ -96,7 +112,7 @@ export async function processImageFile(file: File, maxSize: number = 400): Promi
         if (rawDataUrl && rawDataUrl.length < 300000) {
           resolve(rawDataUrl);
         } else {
-          reject(new Error('Das Bildformat konnte nicht dekodiert werden. Bitte wähle eine JPG- oder PNG-Datei.'));
+          reject(new Error(tr(lang, 'The image format could not be decoded. Please choose a JPG or PNG file.', 'Das Bildformat konnte nicht dekodiert werden. Bitte wähle eine JPG- oder PNG-Datei.')));
         }
       };
 
@@ -104,7 +120,7 @@ export async function processImageFile(file: File, maxSize: number = 400): Promi
     };
 
     reader.onerror = () => {
-      reject(new Error('Die Bilddatei konnte nicht vom Gerät geladen werden.'));
+      reject(new Error(tr(lang, 'The image file could not be loaded from your device.', 'Die Bilddatei konnte nicht vom Gerät geladen werden.')));
     };
 
     reader.readAsDataURL(file);

@@ -27,7 +27,6 @@ export function RadioPage() {
   const { playingAudio, setPlayingAudio, setPlayingVideo, setReadingArticle } = useMedia();
   const { t } = useTranslation();
   const isDark = settings.theme === 'dark';
-  const isEn = settings.language === 'en';
 
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [publicSources, setPublicSources] = useState<any[]>([]);
@@ -156,7 +155,7 @@ export function RadioPage() {
   const renderStationActions = (station: RadioStation) => {
     const isStarred = !!station.isStarred;
     const isReadLater = !!station.isReadLater;
-    const bookmarkTitle = isEn ? 'Listen later' : 'Später hören';
+    const bookmarkTitle = tr(settings.language, 'Listen later', 'Später hören');
 
     const voteCount = getFeedVotesCount(station.url);
     const userVote = getFeedVotedByUser(station.url); // 'up' | 'down' | null
@@ -177,7 +176,7 @@ export function RadioPage() {
           <button 
             onClick={(e) => toggleFeedSaved(e, station, 'isStarred')}
             className={`p-1.5 rounded-full transition-colors ${isStarred ? 'text-yellow-500 bg-yellow-500/10' : 'text-gray-400 hover:text-yellow-500 hover:bg-yellow-500/10'}`}
-            title={isEn ? 'Favorite' : 'Favorit'}
+            title={tr(settings.language, 'Favorite', 'Favorit')}
           >
             <Star className="w-3.5 h-3.5" fill={isStarred ? 'currentColor' : 'none'} />
           </button>
@@ -186,7 +185,7 @@ export function RadioPage() {
             <button
               onClick={(e) => handleDelete(e, station.id)}
               className="p-1.5 rounded-full transition-colors text-gray-400 hover:text-red-500 hover:bg-red-500/10"
-              title={isEn ? "Remove station" : "Sender löschen"}
+              title={tr(settings.language, 'Remove station', 'Sender löschen')}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
             </button>
@@ -438,7 +437,7 @@ export function RadioPage() {
                       <div className="flex justify-between items-center text-[10px] opacity-70">
                         <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400">
                           <Radio className="w-3 h-3 text-blue-500 dark:text-blue-400" />
-                          <span className="truncate max-w-[70px]">{station.category || 'Radio'}</span>
+                          <span className="truncate max-w-[70px]">{t('cat-' + (station.category || 'Radio'), station.category || 'Radio')}</span>
                         </div>
                         <span className="text-[9px] opacity-50 font-mono truncate max-w-[60px]">{domain}</span>
                       </div>

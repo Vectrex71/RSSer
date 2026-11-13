@@ -1213,6 +1213,24 @@ async function startServer() {
     "https://www.deutschlandfunk.de/der-tag-104.xml"
   ]);
 
+  let externalCatalogCache: any[] = [];
+  function getExternalCatalog() {
+    try {
+      const extPath = path.join(process.cwd(), "src/data/externalCatalog.json");
+      if (existsSync(extPath)) {
+        const parsed = JSON.parse(readFileSync(extPath, "utf-8"));
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          externalCatalogCache = parsed;
+          return parsed;
+        }
+      }
+    } catch (e: any) {
+      console.warn("[Server] Could not reload external catalog:", e.message);
+    }
+    return externalCatalogCache;
+  }
+  getExternalCatalog();
+
   app.get("/api/public-sources", async (req, res) => {
     const normUrl = (u?: string) => (u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
 
@@ -1230,7 +1248,6 @@ async function startServer() {
       return { ...s, imageUrl };
     };
 
-    // Bootstrap fallback ONLY if the database is 100% empty
     const defaultSourcesWithId = DEFAULT_SOURCES
       .filter(s => s.url && !DEAD_SOURCE_URLS.has(s.url))
       .map((s, idx) => sanitizeSource({
@@ -1239,24 +1256,39 @@ async function startServer() {
         category: s.category === 'Technik' ? 'Tech' : s.category
       }));
 
+    const combinedMap = new Map<string, any>();
+
+    // 1. External catalog base (Mike Streety collection)
+    const currentCatalog = getExternalCatalog();
+    for (const s of currentCatalog) {
+      if (s.url && !DEAD_SOURCE_URLS.has(s.url)) {
+        combinedMap.set(normUrl(s.url), sanitizeSource(s));
+      }
+    }
+
+    // 2. Curated default sources (takes priority over external defaults)
+    for (const s of defaultSourcesWithId) {
+      if (s.url && !DEAD_SOURCE_URLS.has(s.url)) {
+        combinedMap.set(normUrl(s.url), sanitizeSource(s));
+      }
+    }
+
+    // 3. Database sources (if accessible, takes highest priority)
     try {
       const db = getDbAdmin();
       if (db) {
         try {
-          const snapshot = await db.collection('publicSources').limit(1000).get();
+          const snapshot = await db.collection('publicSources').limit(5000).get();
           if (!snapshot.empty) {
-            // Firestore database is the ONLY source of truth
-            const dbSources = snapshot.docs
+            snapshot.docs
               .filter((doc: any) => !doc.data().deleted)
-              .map((doc: any) => {
+              .forEach((doc: any) => {
                 const data = doc.data();
-                const mappedCategory = data.category === 'Technik' ? 'Tech' : data.category;
-                return sanitizeSource({ id: doc.id, ...data, category: mappedCategory });
-              })
-              .filter((s: any) => s.url && !DEAD_SOURCE_URLS.has(s.url));
-
-            dbSources.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
-            return res.json(dbSources);
+                if (data.url && !DEAD_SOURCE_URLS.has(data.url)) {
+                  const mappedCategory = data.category === 'Technik' ? 'Tech' : data.category;
+                  combinedMap.set(normUrl(data.url), sanitizeSource({ id: doc.id, ...data, category: mappedCategory }));
+                }
+              });
           }
         } catch (adminErr: any) {
           if (!adminErr.message?.includes('PERMISSION_DENIED')) {
@@ -1264,35 +1296,58 @@ async function startServer() {
           }
         }
       }
-
-      // Fallback to clientDb if Admin SDK is unavailable
-      const clientDb = getDbClient();
-      if (clientDb) {
-        try {
-          const snap = await getDocs(query(collection(clientDb, 'publicSources'), limit(1000)));
-          if (!snap.empty) {
-            const dbSources = snap.docs
-              .filter((d: any) => !d.data().deleted)
-              .map((d: any) => {
-                const data = d.data();
-                const mappedCategory = data.category === 'Technik' ? 'Tech' : data.category;
-                return sanitizeSource({ id: d.id, ...data, category: mappedCategory });
-              })
-              .filter((s: any) => s.url && !DEAD_SOURCE_URLS.has(s.url));
-
-            dbSources.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
-            return res.json(dbSources);
-          }
-        } catch (clientErr: any) {
-          // Ignore
-        }
-      }
     } catch (err: any) {
       if (!err.message?.includes('PERMISSION_DENIED')) {
         console.error("[api/public-sources] Error:", err.message);
       }
     }
-    return res.json(defaultSourcesWithId);
+
+    let allList = Array.from(combinedMap.values());
+    const reqType = req.query.type as string;
+    if (reqType) {
+      if (reqType === 'feeds') {
+        allList = allList.filter(s => s.type === 'feeds' || (!s.type && !s.isPodcast && s.category !== 'Radio' && s.category !== 'Podcast' && s.category !== 'YouTube'));
+      } else if (reqType === 'podcasts') {
+        allList = allList.filter(s => s.type === 'podcasts' || s.isPodcast || s.category === 'Podcast');
+      } else {
+        allList = allList.filter(s => s.type === reqType || s.category?.toLowerCase() === reqType.toLowerCase());
+      }
+    }
+
+    allList.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    return res.json(allList);
+  });
+
+  const podcastCoverCache = new Map<string, string>();
+
+  app.get("/api/podcast-cover", async (req, res) => {
+    const title = (req.query.title as string || '').trim();
+    if (!title) return res.status(400).json({ error: "Title required" });
+
+    const cacheKey = title.toLowerCase();
+    if (podcastCoverCache.has(cacheKey)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.json({ coverUrl: podcastCoverCache.get(cacheKey) });
+    }
+
+    try {
+      const cleanTitle = title.split(' - ')[0].split(' | ')[0].split(' Podcast')[0].trim();
+      const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanTitle.slice(0, 50))}&entity=podcast&limit=1`;
+      const itunesRes = await fetch(itunesUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (itunesRes.ok) {
+        const data: any = await itunesRes.json();
+        const first = data.results?.[0];
+        const artwork = first?.artworkUrl600 || first?.artworkUrl100 || null;
+        if (artwork) {
+          podcastCoverCache.set(cacheKey, artwork);
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          return res.json({ coverUrl: artwork });
+        }
+      }
+    } catch (e) {}
+
+    return res.json({ coverUrl: null });
   });
 
   const imageProxyCache = new Map<string, { buffer: Buffer, contentType: string, timestamp: number }>();
