@@ -9,8 +9,8 @@ export interface DiscoverFilterBarProps {
   onSelectCategory: (cat: string) => void;
   selectedLanguage: string;
   onSelectLanguage: (lang: string) => void;
-  sortBy: 'default' | 'abc' | 'subscribed';
-  onSelectSort: (sort: 'default' | 'abc' | 'subscribed') => void;
+  sortBy: 'default' | 'newest' | 'abc' | 'subscribed';
+  onSelectSort: (sort: 'default' | 'newest' | 'abc' | 'subscribed') => void;
   colorTheme?: 'orange' | 'purple' | 'red' | 'blue' | 'emerald' | 'yellow';
   totalCount?: number;
   hideLanguage?: boolean;
@@ -159,6 +159,21 @@ export const DiscoverFilterBar: React.FC<DiscoverFilterBarProps> = ({
               }`}
             >
               {tr(settings.language, 'Featured', 'Beliebt')}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSort('newest')}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                sortBy === 'newest'
+                  ? isDark
+                    ? 'bg-neutral-800 text-white shadow-xs'
+                    : 'bg-white text-slate-900 shadow-2xs'
+                  : isDark
+                  ? 'text-neutral-400 hover:text-neutral-200'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {tr(settings.language, 'Newest', 'Neueste')}
             </button>
             <button
               type="button"

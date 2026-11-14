@@ -1232,7 +1232,7 @@ async function startServer() {
   getExternalCatalog();
 
   app.get("/api/public-sources", async (req, res) => {
-    const normUrl = (u?: string) => (u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const normUrl = (u?: string) => (u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
 
     const sanitizeSource = (s: any) => {
       let imageUrl = s.imageUrl;
@@ -1278,7 +1278,7 @@ async function startServer() {
       const db = getDbAdmin();
       if (db) {
         try {
-          const snapshot = await db.collection('publicSources').limit(5000).get();
+          const snapshot = await db.collection('publicSources').limit(25000).get();
           if (!snapshot.empty) {
             snapshot.docs
               .filter((doc: any) => !doc.data().deleted)

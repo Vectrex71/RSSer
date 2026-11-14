@@ -17,10 +17,10 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
 import { createAnnouncement, fetchAnnouncements, Announcement, retranslateAnnouncement } from '../../services/announcementService';
 import { testGeminiConnection, translateContent } from '../../services/geminiService';
-import { generateDefaultSources } from '../../lib/defaultSources';
 import { useModal } from '../../context/ModalContext';
 import { isAdminEmail } from '../../lib/admin';
 import { processImageFile } from '../../lib/imageUtils';
+import { getSourceTimestamp, formatSourceDate, normalizeSourceUrl, getSourceDocId } from '../../lib/utils';
 
 const AdminMenuBar = ({ editor }: { editor: any }) => {
   const { settings } = useSettings();
@@ -81,15 +81,15 @@ export function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [languageFilter, setLanguageFilter] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'abc'>('newest');
+  const [visibleCount, setVisibleCount] = useState<number>(120);
   const [alerts, setAlerts] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isPublishingAnnouncement, setIsPublishingAnnouncement] = useState(false);
   const [isTestingAI, setIsTestingAI] = useState(false);
   const [testResult, setTestResult] = useState<{success: boolean, message: string} | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
-  const [isImportingCatalog, setIsImportingCatalog] = useState(false);
-  const [catalogImportProgress, setCatalogImportProgress] = useState<{ current: number; total: number; percent: number } | null>(null);
+  const [isDeduplicating, setIsDeduplicating] = useState(false);
 
   const [messages, setMessages] = useState<any[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -111,6 +111,10 @@ export function AdminPage() {
     });
     return unsubscribe;
   }, [navigate]);
+
+  useEffect(() => {
+    setVisibleCount(120);
+  }, [typeFilter, categoryFilter, languageFilter, searchQuery, sortBy]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -401,12 +405,12 @@ export function AdminPage() {
     try {
       const q = query(
         collection(db, 'publicSources'),
-        where('type', '==', currentType),
-        limit(300)
+        where('type', '==', currentType)
       );
       const snaps = await getDocs(q);
-      const data = snaps.docs.map(d => ({ id: d.id, ...d.data() }));
-      data.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
+      const data = snaps.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter((d: any) => !d.deleted);
       setSources(data);
     } catch (e) {
       console.error(e);
@@ -416,91 +420,119 @@ export function AdminPage() {
     }
   };
 
-  const handleSyncDefaultSources = async () => {
-    setIsSyncing(true);
+  const handleDeduplicateDatabase = async () => {
+    if (isDeduplicating) return;
+    setIsDeduplicating(true);
     try {
-      const addedCount = await generateDefaultSources();
-      await showAlert(tr(settings.language, '{count} new default sources were added successfully and existing entries were updated!', '{count} neue Standard-Quellen wurden erfolgreich hinzugefügt und bestehende Einträge wurden aktualisiert!').replace('{count}', String(addedCount)), tr(settings.language, 'Sync successful', 'Synchronisation erfolgreich'));
-      fetchSources(typeFilter);
-    } catch (e: any) {
-      console.error(e);
-      await showAlert(tr(settings.language, 'Sync error: {msg}', 'Fehler bei der Synchronisation: {msg}').replace('{msg}', e.message || ''), tr(settings.language, 'Error', 'Fehler'));
-    } finally {
-      setIsSyncing(false);
-    }
-  };
+      const snaps = await getDocs(collection(db, 'publicSources'));
+      const groups = new Map<string, any[]>();
+      for (const d of snaps.docs) {
+        const data = d.data();
+        if (data.deleted) continue;
+        const norm = normalizeSourceUrl(data.url);
+        if (!norm) continue;
+        const arr = groups.get(norm) || [];
+        arr.push({ id: d.id, ref: d.ref, data });
+        groups.set(norm, arr);
+      }
 
-  const handleImportMikeStreetyCatalog = async () => {
-    const confirmed = await showConfirm(
-      tr(settings.language, 'Do you want to import all 6,631 feeds and podcasts from Mike Streety into the Firestore database (publicSources)? Existing sources will be updated.', 'Möchtest du alle 6.631 Feeds und Podcasts von Mike Streety in die Firestore-Datenbank (publicSources) importieren? Bereits vorhandene Quellen werden aktualisiert.'),
-      tr(settings.language, 'Import Mike Streety catalog', 'Mike Streety Katalog importieren'),
-      tr(settings.language, 'Import now', 'Jetzt importieren')
-    );
-    if (!confirmed) return;
-
-    setIsImportingCatalog(true);
-    setCatalogImportProgress({ current: 0, total: 6631, percent: 0 });
-
-    try {
-      const catalogModule = await import('../../data/externalCatalog.json');
-      const allItems: any[] = catalogModule.default || catalogModule;
-
-      const total = allItems.length;
-      let addedCount = 0;
-      let batch = writeBatch(db);
-      let batchCount = 0;
-
-      for (let i = 0; i < total; i++) {
-        const item = allItems[i];
-        if (!item || !item.url) continue;
-
-        const docId = `ext-${item.type || 'src'}-${encodeURIComponent(item.url).replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 100)}`;
-        const docRef = doc(db, 'publicSources', docId);
-
-        batch.set(docRef, {
-          title: item.title,
-          url: item.url,
-          htmlUrl: item.htmlUrl || null,
-          description: item.description || null,
-          category: item.category || 'Allgemein',
-          type: item.type || 'feeds',
-          language: item.language || 'en',
-          imageUrl: item.imageUrl || null,
-          faviconUrl: item.faviconUrl || null,
-          sourceOrigin: 'subscribeto.mikestreety.co.uk',
-          createdAt: new Date().toISOString()
-        }, { merge: true });
-
-        batchCount++;
-        addedCount++;
-
-        if (batchCount >= 400) {
-          await batch.commit();
-          batch = writeBatch(db);
-          batchCount = 0;
-          const currentProgress = i + 1;
-          setCatalogImportProgress({
-            current: currentProgress,
-            total,
-            percent: Math.round((currentProgress / total) * 100)
-          });
+      let duplicateCount = 0;
+      const byType: Record<string, number> = { feeds: 0, podcasts: 0, youtube: 0, radio: 0 };
+      const duplicateGroups: any[][] = [];
+      for (const [, docs] of groups) {
+        if (docs.length > 1) {
+          duplicateGroups.push(docs);
+          for (const dup of docs.slice(1)) {
+            duplicateCount++;
+            const tKey = dup.data.type || 'feeds';
+            byType[tKey] = (byType[tKey] || 0) + 1;
+          }
         }
       }
 
-      if (batchCount > 0) {
+      if (duplicateCount === 0) {
+        await showAlert(
+          tr(settings.language, 'No duplicates found in the Firebase database! All sources across Feeds, Radio, YouTube, and Podcasts are unique.', 'Keine Duplikate in der Firebase-Datenbank gefunden! Alle Quellen in Feeds, Radio, YouTube und Podcasts sind eindeutig.'),
+          tr(settings.language, 'Database clean', 'Datenbank sauber')
+        );
+        return;
+      }
+
+      const confirmed = await showConfirm(
+        tr(
+          settings.language,
+          '{count} duplicate entries were found in the Firebase database (Feeds: {feeds}, Podcasts: {podcasts}, YouTube: {youtube}, Radio: {radio}). Do you want to merge their metadata and delete all duplicates now?',
+          'In der Firebase-Datenbank wurden {count} doppelte Einträge gefunden (Feeds: {feeds}, Podcasts: {podcasts}, YouTube: {youtube}, Radio: {radio}). Möchtest du deren Metadaten zusammenführen und alle Duplikate jetzt löschen?'
+        )
+          .replace('{count}', String(duplicateCount))
+          .replace('{feeds}', String(byType.feeds || 0))
+          .replace('{podcasts}', String(byType.podcasts || 0))
+          .replace('{youtube}', String(byType.youtube || 0))
+          .replace('{radio}', String(byType.radio || 0)),
+        tr(settings.language, 'Remove database duplicates', 'Datenbank-Duplikate entfernen'),
+        tr(settings.language, 'Remove duplicates now', 'Duplikate jetzt entfernen')
+      );
+      if (!confirmed) return;
+
+      const ops: Array<{ type: 'update' | 'delete'; ref: any; payload?: any }> = [];
+      for (const docs of duplicateGroups) {
+        docs.sort((a, b) => {
+          const score = (x: any) =>
+            (x.data.customImageUrl ? 16 : 0) +
+            (x.data.imageUrl ? 8 : 0) +
+            (x.data.faviconUrl ? 4 : 0) +
+            (x.data.description ? 2 : 0) +
+            (!x.id.startsWith('default-') ? 1 : 0);
+          return score(b) - score(a);
+        });
+        const keeper = docs[0];
+        const duplicates = docs.slice(1);
+        const mergedPatch: any = {};
+        for (const dup of duplicates) {
+          if (!keeper.data.customImageUrl && !mergedPatch.customImageUrl && dup.data.customImageUrl) mergedPatch.customImageUrl = dup.data.customImageUrl;
+          if (!keeper.data.imageUrl && !mergedPatch.imageUrl && dup.data.imageUrl) mergedPatch.imageUrl = dup.data.imageUrl;
+          if (!keeper.data.faviconUrl && !mergedPatch.faviconUrl && dup.data.faviconUrl) mergedPatch.faviconUrl = dup.data.faviconUrl;
+          if (!keeper.data.description && !mergedPatch.description && dup.data.description) mergedPatch.description = dup.data.description;
+          if (!keeper.data.htmlUrl && !mergedPatch.htmlUrl && dup.data.htmlUrl) mergedPatch.htmlUrl = dup.data.htmlUrl;
+          if (!keeper.data.language && !mergedPatch.language && dup.data.language) mergedPatch.language = dup.data.language;
+          if (!keeper.data.category && !mergedPatch.category && dup.data.category) mergedPatch.category = dup.data.category;
+          if (!keeper.data.addedAt && !mergedPatch.addedAt && dup.data.addedAt) mergedPatch.addedAt = dup.data.addedAt;
+          if (!keeper.data.createdAt && !mergedPatch.createdAt && dup.data.createdAt) mergedPatch.createdAt = dup.data.createdAt;
+        }
+        if (Object.keys(mergedPatch).length > 0) {
+          ops.push({ type: 'update', ref: keeper.ref, payload: mergedPatch });
+        }
+        for (const dup of duplicates) {
+          ops.push({ type: 'delete', ref: dup.ref });
+        }
+      }
+
+      for (let i = 0; i < ops.length; i += 400) {
+        const batch = writeBatch(db);
+        for (const op of ops.slice(i, i + 400)) {
+          if (op.type === 'update') batch.update(op.ref, op.payload);
+          else batch.delete(op.ref);
+        }
         await batch.commit();
       }
 
-      setCatalogImportProgress(null);
-      await showAlert(tr(settings.language, 'Success! {count} sources have been transferred to the Firestore database.', 'Erfolgreich! {count} Quellen wurden in die Firestore-Datenbank übertragen.').replace('{count}', String(addedCount)), tr(settings.language, 'Import complete', 'Import abgeschlossen'));
-      fetchSources(typeFilter);
-    } catch (e: any) {
-      console.error("Catalog import error:", e);
-      setCatalogImportProgress(null);
-      await showAlert(tr(settings.language, 'Error importing: {msg}', 'Fehler beim Importieren: {msg}').replace('{msg}', e.message || String(e)), tr(settings.language, 'Error', 'Fehler'));
+      try {
+        localStorage.removeItem('rsser_public_sources_cache');
+      } catch (_) {}
+
+      await fetchSources(typeFilter);
+      await showAlert(
+        tr(settings.language, 'Successfully removed {count} duplicate entries from the Firebase database!', '{count} doppelte Einträge wurden erfolgreich aus der Firebase-Datenbank entfernt!').replace('{count}', String(duplicateCount)),
+        tr(settings.language, 'Deduplication complete', 'Bereinigung abgeschlossen')
+      );
+    } catch (err: any) {
+      console.error('Database deduplication error:', err);
+      await showAlert(
+        tr(settings.language, 'Error removing duplicates: {msg}', 'Fehler beim Entfernen der Duplikate: {msg}').replace('{msg}', err.message || ''),
+        tr(settings.language, 'Error', 'Fehler')
+      );
     } finally {
-      setIsImportingCatalog(false);
-      setCatalogImportProgress(null);
+      setIsDeduplicating(false);
     }
   };
 
@@ -544,21 +576,51 @@ export function AdminPage() {
 
   const handleAddSource = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedUrl = (editingSource?.url || '').trim();
+    const trimmedTitle = (editingSource?.title || '').trim();
+    const targetType = editingSource?.type || 'feeds';
+    if (!trimmedUrl) {
+      await showAlert(tr(settings.language, 'Please enter a valid URL.', 'Bitte gib eine gültige URL ein.'), tr(settings.language, 'Notice', 'Hinweis'));
+      return;
+    }
+
     setEditUploading(true);
     try {
+      const normUrl = normalizeSourceUrl(trimmedUrl);
+      let duplicateDoc: any = sources.find(s => !s.deleted && normalizeSourceUrl(s.url) === normUrl);
+
+      if (!duplicateDoc) {
+        const allPublicSnap = await getDocs(collection(db, 'publicSources'));
+        const match = allPublicSnap.docs.find(d => !d.data().deleted && normalizeSourceUrl(d.data().url) === normUrl);
+        if (match) duplicateDoc = { id: match.id, ...match.data() };
+      }
+
+      if (duplicateDoc) {
+        await showAlert(
+          tr(settings.language, 'A source with this URL already exists: "{title}"', 'Eine Quelle mit dieser URL existiert bereits: "{title}"').replace('{title}', duplicateDoc.title || trimmedUrl),
+          tr(settings.language, 'Duplicate detected', 'Duplikat erkannt')
+        );
+        setEditUploading(false);
+        return;
+      }
+
       let imageUrl = '';
       if (editFile) {
         imageUrl = await processImageFile(editFile, 512);
       }
 
-      await addDoc(collection(db, 'publicSources'), {
-        title: editingSource.title || '',
-        url: editingSource.url || '',
+      const nowIso = new Date().toISOString();
+      const deterministicId = getSourceDocId(trimmedUrl);
+      await setDoc(doc(db, 'publicSources', deterministicId), {
+        title: trimmedTitle,
+        url: trimmedUrl,
         category: editingSource.category || '',
-        type: editingSource.type || 'feeds',
+        type: targetType,
         language: editingSource.language || 'de',
         imageUrl: imageUrl,
-      });
+        addedAt: nowIso,
+        createdAt: nowIso,
+      }, { merge: true });
       
       await fetchSources(typeFilter);
       
@@ -576,6 +638,18 @@ export function AdminPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSource) return;
+    const trimmedUrl = (editingSource.url || '').trim();
+    const normUrl = normalizeSourceUrl(trimmedUrl);
+    if (normUrl) {
+      const conflictingDoc = sources.find(s => !s.deleted && s.id !== editingSource.id && normalizeSourceUrl(s.url) === normUrl);
+      if (conflictingDoc) {
+        await showAlert(
+          tr(settings.language, 'A source with this URL already exists: "{title}"', 'Eine Quelle mit dieser URL existiert bereits: "{title}"').replace('{title}', conflictingDoc.title || trimmedUrl),
+          tr(settings.language, 'Duplicate detected', 'Duplikat erkannt')
+        );
+        return;
+      }
+    }
     setEditUploading(true);
     try {
       let finalImageUrl = (editingSource.imageUrl || '').trim();
@@ -585,7 +659,7 @@ export function AdminPage() {
       
       const updateData: any = {
         title: (editingSource.title || '').trim(),
-        url: (editingSource.url || '').trim(),
+        url: trimmedUrl,
         category: editingSource.category || '',
         type: editingSource.type || 'feeds',
         language: editingSource.language || 'de',
@@ -625,11 +699,12 @@ export function AdminPage() {
       if (docExists) {
         await setDoc(targetDocRef, updateData, { merge: true });
       } else {
-        const newDoc = await addDoc(collection(db, 'publicSources'), {
+        const fallbackRef = trimmedUrl ? doc(db, 'publicSources', getSourceDocId(trimmedUrl)) : doc(collection(db, 'publicSources'));
+        await setDoc(fallbackRef, {
           ...updateData,
           addedAt: new Date().toISOString()
-        });
-        targetDocRef = newDoc;
+        }, { merge: true });
+        targetDocRef = fallbackRef;
       }
 
       // Also update any matching feeds or radio stations for currently logged in user
@@ -684,19 +759,22 @@ export function AdminPage() {
       // 1. Delete the doc from Firestore
       await deleteDoc(doc(db, 'publicSources', id));
 
-      // 2. Clean up any duplicate doc with the same URL
+      // 2. Clean up any duplicate doc with the same normalized URL
       if (sourceToDelete?.url) {
         try {
-          const qUrl = query(collection(db, 'publicSources'), where('url', '==', sourceToDelete.url));
-          const snap = await getDocs(qUrl);
+          const normDel = normalizeSourceUrl(sourceToDelete.url);
+          const snap = await getDocs(collection(db, 'publicSources'));
           for (const d of snap.docs) {
-            await deleteDoc(d.ref);
+            if (normalizeSourceUrl(d.data().url) === normDel) {
+              await deleteDoc(d.ref);
+            }
           }
         } catch (_) {}
       }
 
       // 3. Update active state
-      setSources(sources.filter(s => s.id !== id && (!sourceToDelete?.url || s.url !== sourceToDelete.url)));
+      const delNorm = sourceToDelete?.url ? normalizeSourceUrl(sourceToDelete.url) : '';
+      setSources(sources.filter(s => s.id !== id && (!delNorm || normalizeSourceUrl(s.url) !== delNorm)));
 
       // 4. Update public sources cache
       try {
@@ -717,19 +795,28 @@ export function AdminPage() {
     }
   };
 
-  const filteredSources = sources.filter(s => {
-    if (s.type !== typeFilter) return false;
-    if (categoryFilter && s.category !== categoryFilter) return false;
-    if (languageFilter && s.language !== languageFilter) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const title = s.title?.toLowerCase() || '';
-      const url = s.url?.toLowerCase() || '';
-      const category = s.category?.toLowerCase() || '';
-      return title.includes(q) || url.includes(q) || category.includes(q);
-    }
-    return true;
-  });
+  const filteredSources = sources
+    .filter(s => {
+      if (s.deleted) return false;
+      if (s.type !== typeFilter) return false;
+      if (categoryFilter && s.category !== categoryFilter) return false;
+      if (languageFilter && s.language !== languageFilter) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const title = s.title?.toLowerCase() || '';
+        const url = s.url?.toLowerCase() || '';
+        const category = s.category?.toLowerCase() || '';
+        return title.includes(q) || url.includes(q) || category.includes(q);
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'newest') {
+        const timeDiff = getSourceTimestamp(b) - getSourceTimestamp(a);
+        if (timeDiff !== 0) return timeDiff;
+      }
+      return (a.title || '').localeCompare(b.title || '');
+    });
 
   if (loading) {
     return (
@@ -1171,35 +1258,22 @@ export function AdminPage() {
               <h1 className="text-2xl font-bold">{tr(settings.language, 'Global Database Management', 'Globale Datenbank Verwaltung')}</h1>
               <div className="flex flex-wrap gap-2.5">
                 <button 
-                  onClick={handleImportMikeStreetyCatalog}
-                  disabled={isImportingCatalog || isCleaning || isSyncing}
-                  className="flex items-center gap-2 px-3.5 py-2 bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
-                  title={tr(settings.language, 'Imports all 6,631 feeds & podcasts from subscribeto.mikestreety.co.uk into Firestore', 'Importiert alle 6.631 Feeds & Podcasts aus subscribeto.mikestreety.co.uk in Firestore')}
+                  onClick={handleDeduplicateDatabase}
+                  disabled={isDeduplicating || isCleaning}
+                  className="flex items-center gap-2 px-3.5 py-2 bg-amber-600/10 hover:bg-amber-600/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  title={tr(settings.language, 'Scans the entire Firebase database (Feeds, Radio, YouTube, Podcasts) and merges/removes duplicate URLs', 'Durchsucht die gesamte Firebase-Datenbank (Feeds, Radio, YouTube, Podcasts) und führt doppelte URLs zusammen')}
                 >
-                  {isImportingCatalog ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                  {isImportingCatalog 
-                    ? tr(settings.language, 'Importing ({percent}% - {current}/{total})...', 'Importiere ({percent}% - {current}/{total})...')
-                        .replace('{percent}', String(catalogImportProgress?.percent ?? 0))
-                        .replace('{current}', String(catalogImportProgress?.current ?? 0))
-                        .replace('{total}', String(catalogImportProgress?.total ?? 6631))
-                    : tr(settings.language, 'Import Mike Streety (6,631) to DB', 'Mike Streety (6.631) in DB importieren')}
-                </button>
-                <button 
-                  onClick={handleSyncDefaultSources}
-                  disabled={isSyncing || isImportingCatalog || isCleaning}
-                  className="flex items-center gap-2 px-3.5 py-2 bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
-                  title={tr(settings.language, 'Synchronizes curated default sources', 'Synchronisiert die kuratierten Standard-Quellen')}
-                >
-                  {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                  {tr(settings.language, 'Default Sources Sync', 'Standard-Quellen Sync')}
+                  {isDeduplicating ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
+                  {tr(settings.language, 'Remove duplicates', 'Duplikate entfernen')}
                 </button>
                 <button 
                   onClick={handleCleanupSources}
-                  disabled={isCleaning || isImportingCatalog || isSyncing}
+                  disabled={isCleaning || isDeduplicating}
                   className="flex items-center gap-2 px-3.5 py-2 bg-rose-600/10 hover:bg-rose-600/20 text-rose-500 border border-rose-500/20 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  title={tr(settings.language, 'Checks sources for 404/unreachable URLs and deletes broken links', 'Prüft Quellen auf 404/Nicht-Erreichbarkeit und löscht defekte Links')}
                 >
                   {isCleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  {tr(settings.language, 'Clean up DB', 'DB Aufräumen')}
+                  {tr(settings.language, 'DB Check', 'DB Check')}
                 </button>
                 <button 
                   onClick={() => { setIsAddingSource(true); setEditingSource({ type: typeFilter }); }}
@@ -1252,6 +1326,45 @@ export function AdminPage() {
                     </select>
                     <Globe className={`absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-50`} />
                   </div>
+
+                  <div
+                    className={`flex items-center rounded-xl p-1 border shrink-0 ${
+                      isDark
+                        ? 'bg-neutral-900 border-white/10'
+                        : 'bg-white border-gray-200'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSortBy('newest')}
+                      className={`px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                        sortBy === 'newest'
+                          ? isDark
+                            ? 'bg-orange-500 text-white shadow-xs'
+                            : 'bg-neutral-900 text-white shadow-xs'
+                          : isDark
+                          ? 'text-neutral-400 hover:text-white'
+                          : 'text-gray-500 hover:text-gray-900'
+                      }`}
+                    >
+                      {tr(settings.language, 'Newest', 'Neueste')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSortBy('abc')}
+                      className={`px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                        sortBy === 'abc'
+                          ? isDark
+                            ? 'bg-orange-500 text-white shadow-xs'
+                            : 'bg-neutral-900 text-white shadow-xs'
+                          : isDark
+                          ? 'text-neutral-400 hover:text-white'
+                          : 'text-gray-500 hover:text-gray-900'
+                      }`}
+                    >
+                      A-Z
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1265,7 +1378,8 @@ export function AdminPage() {
                 ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6'
                 : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
             }`}>
-              {filteredSources.map((source, idx) => {
+              {filteredSources.slice(0, visibleCount).map((source, idx) => {
+                const uploadedDate = formatSourceDate(source, settings.language);
                 const domain = source.url ? (new URL(source.url).hostname.replace('www.', '')) : '';
                 let ytThumbnail = null;
                 if (source.url) {
@@ -1321,8 +1435,11 @@ export function AdminPage() {
                         <div className="absolute inset-0 bg-black/40 opacity-0 transition-opacity" />
                       </div>
                       <div className="p-4 flex flex-col flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className={`text-[10px] font-bold uppercase tracking-wider ${source.type === 'radio' ? 'text-blue-500 dark:text-blue-400' : 'text-purple-600 dark:text-purple-400'}`}>{source.category}</span>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className={`text-[10px] font-bold uppercase tracking-wider ${source.type === 'radio' ? 'text-blue-500 dark:text-blue-400' : 'text-purple-600 dark:text-purple-400'}`}>{source.category ? t('cat-' + source.category, source.category) : source.type}</span>
+                          {uploadedDate && (
+                            <span className="text-[10px] opacity-50 tabular-nums shrink-0">{uploadedDate}</span>
+                          )}
                         </div>
                         <h3 className="font-bold text-[15px] leading-tight mb-1 line-clamp-2">{source.title || tr(settings.language, 'Untitled', 'Ohne Titel')}</h3>
                         <p className={`text-[11px] opacity-60 line-clamp-1 mt-auto`}>{domain || source.url}</p>
@@ -1365,6 +1482,9 @@ export function AdminPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{source.category ? t('cat-' + source.category, source.category) : source.type}</span>
+                        {uploadedDate && (
+                          <span className={`text-[10px] tabular-nums ${isDark ? 'text-white/35' : 'text-gray-400'}`}>• {uploadedDate}</span>
+                        )}
                       </div>
                       <h3 className="font-bold text-sm truncate">{source.title || tr(settings.language, 'Untitled', 'Ohne Titel')}</h3>
                       <p className={`text-xs truncate ${isDark ? 'text-white/40' : 'text-gray-400'}`}>{domain || source.url}</p>
@@ -1381,6 +1501,34 @@ export function AdminPage() {
                 );
               })}
             </div>
+
+            {visibleCount < filteredSources.length && (
+              <div className="flex flex-col items-center justify-center pt-8 pb-4 gap-3">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {tr(settings.language, 'Showing {count} of {total} sources', 'Zeige {count} von {total} Quellen')
+                    .replace('{count}', String(Math.min(visibleCount, filteredSources.length)))
+                    .replace('{total}', String(filteredSources.length))}
+                </p>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(prev => Math.min(prev + 120, filteredSources.length))}
+                    className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 transition-all shadow-xs cursor-pointer"
+                  >
+                    {tr(settings.language, '+ Load more', '+ Weitere laden')}
+                  </button>
+                  {filteredSources.length - visibleCount > 120 && (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(filteredSources.length)}
+                      className="px-4 py-2.5 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer"
+                    >
+                      {tr(settings.language, 'Show all', 'Alle anzeigen')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

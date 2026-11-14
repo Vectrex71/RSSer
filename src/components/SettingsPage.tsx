@@ -6,18 +6,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Settings as SettingsIcon, Upload, Download, Camera, Trash2, Check, User as UserIcon, Loader2, Mail, LogIn } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { auth, db, storage, OperationType, handleFirestoreError } from '../lib/firebase';
-import { collection, onSnapshot, query, addDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, addDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { exportToOPML, importFromOPML } from '../lib/opml';
+import { normalizeSourceUrl, getSourceDocId, getSourceTimestamp } from '../lib/utils';
+import { useCustomModal } from '../context/ModalContext';
 
 export function SettingsPage() {
   const { settings, toggleTheme, setOpenArticlesEmbedded, setViewMode, setStartPage, setShareSourcesPublicly, setShowTopAktuell, setShowAmbientWaves, setShowVoting, setLanguage, toggleSourceVisibility } = useSettings();
   const { t } = useTranslation();
+  const { showAlert } = useCustomModal();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [feeds, setFeeds] = useState<any[]>([]);
+  const [cleaningDuplicates, setCleaningDuplicates] = useState(false);
 
   // User & Avatar management
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(auth.currentUser);
@@ -211,20 +215,149 @@ export function SettingsPage() {
     const text = await file.text();
     const importedFeeds = await importFromOPML(text);
     
-    for (const feed of importedFeeds) {
-      const exists = feeds.some(f => f.url === feed.url);
-      if (!exists) {
-         const feedsRef = collection(db, 'users', auth.currentUser.uid, 'feeds');
-         try {
-           await addDoc(feedsRef, {
-             title: feed.title,
-             url: feed.url,
-             category: feed.category
-           });
-         } catch (error) {
-           handleFirestoreError(error, OperationType.CREATE, 'users/' + auth.currentUser.uid + '/feeds');
-         }
+    const feedsRef = collection(db, 'users', auth.currentUser.uid, 'feeds');
+    const seenUrls = new Set<string>(feeds.map(f => normalizeSourceUrl(f.url)).filter(Boolean));
+    try {
+      const existingSnap = await getDocs(feedsRef);
+      existingSnap.docs.forEach(d => {
+        const norm = normalizeSourceUrl(d.data().url);
+        if (norm) seenUrls.add(norm);
+      });
+    } catch (_) {}
+
+    let addedCount = 0;
+    let skippedCount = 0;
+    const importBaseTime = Date.now();
+    for (let idx = 0; idx < importedFeeds.length; idx++) {
+      const feed = importedFeeds[idx];
+      const normUrl = normalizeSourceUrl(feed.url);
+      if (!normUrl || seenUrls.has(normUrl)) {
+        skippedCount++;
+        continue;
       }
+      seenUrls.add(normUrl);
+      try {
+        await setDoc(doc(feedsRef, getSourceDocId(feed.url)), {
+          title: feed.title,
+          url: feed.url.trim(),
+          category: feed.category,
+          type: 'feeds',
+          addedAt: importBaseTime + idx
+        }, { merge: true });
+        addedCount++;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, 'users/' + auth.currentUser.uid + '/feeds');
+      }
+    }
+
+    e.target.value = '';
+    await showAlert(
+      tr(settings.language, 'OPML import complete: {added} new feeds added, {skipped} duplicates skipped.', 'OPML-Import abgeschlossen: {added} neue Feeds hinzugefügt, {skipped} Duplikate übersprungen.')
+        .replace('{added}', String(addedCount))
+        .replace('{skipped}', String(skippedCount)),
+      tr(settings.language, 'OPML Import', 'OPML-Import')
+    );
+  };
+
+  const handleCleanupUserDuplicates = async () => {
+    if (!auth.currentUser || cleaningDuplicates) return;
+    setCleaningDuplicates(true);
+    try {
+      const uid = auth.currentUser.uid;
+      const deduplicateCollection = async (colName: 'feeds' | 'radioStations') => {
+        const snap = await getDocs(collection(db, 'users', uid, colName));
+        const groups = new Map<string, any[]>();
+        for (const d of snap.docs) {
+          const data = d.data();
+          const norm = normalizeSourceUrl(data.url);
+          if (!norm) continue;
+          const arr = groups.get(norm) || [];
+          arr.push({ id: d.id, ref: d.ref, data });
+          groups.set(norm, arr);
+        }
+
+        let removed = 0;
+        const ops: Array<{ type: 'update' | 'delete'; ref: any; payload?: any }> = [];
+        for (const [, docs] of groups) {
+          if (docs.length <= 1) continue;
+          docs.sort((a, b) => {
+            const score = (x: any) =>
+              (x.data.customImageUrl ? 8 : 0) +
+              (x.data.imageUrl || x.data.faviconUrl ? 4 : 0) +
+              (x.data.isStarred || x.data.isReadLater ? 2 : 0) +
+              (x.id.startsWith('src-') ? 1 : 0);
+            return score(b) - score(a);
+          });
+          const keeper = docs[0];
+          const duplicates = docs.slice(1);
+          const mergedPatch: any = {};
+          let earliestAddedAt = getSourceTimestamp(keeper.data) || Number.MAX_SAFE_INTEGER;
+          let maxLastReadAt = keeper.data.lastReadAt || 0;
+
+          for (const dup of duplicates) {
+            if (dup.data.isStarred && !keeper.data.isStarred) mergedPatch.isStarred = true;
+            if (dup.data.isReadLater && !keeper.data.isReadLater) mergedPatch.isReadLater = true;
+            if (!keeper.data.imageUrl && !mergedPatch.imageUrl && dup.data.imageUrl) mergedPatch.imageUrl = dup.data.imageUrl;
+            if (!keeper.data.faviconUrl && !mergedPatch.faviconUrl && dup.data.faviconUrl) mergedPatch.faviconUrl = dup.data.faviconUrl;
+            if (!keeper.data.customImageUrl && !mergedPatch.customImageUrl && dup.data.customImageUrl) mergedPatch.customImageUrl = dup.data.customImageUrl;
+            const dupTs = getSourceTimestamp(dup.data);
+            if (dupTs && dupTs < earliestAddedAt) earliestAddedAt = dupTs;
+            if ((dup.data.lastReadAt || 0) > maxLastReadAt) maxLastReadAt = dup.data.lastReadAt;
+          }
+          if (earliestAddedAt < Number.MAX_SAFE_INTEGER && !keeper.data.addedAt) {
+            mergedPatch.addedAt = earliestAddedAt;
+          }
+          if (maxLastReadAt > (keeper.data.lastReadAt || 0)) {
+            mergedPatch.lastReadAt = maxLastReadAt;
+          }
+          if (Object.keys(mergedPatch).length > 0) {
+            ops.push({ type: 'update', ref: keeper.ref, payload: mergedPatch });
+          }
+          for (const dup of duplicates) {
+            ops.push({ type: 'delete', ref: dup.ref });
+            removed++;
+          }
+        }
+
+        for (let i = 0; i < ops.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const op of ops.slice(i, i + 400)) {
+            if (op.type === 'update') batch.update(op.ref, op.payload);
+            else batch.delete(op.ref);
+          }
+          await batch.commit();
+        }
+        return removed;
+      };
+
+      const feedsRemoved = await deduplicateCollection('feeds');
+      const radioRemoved = await deduplicateCollection('radioStations');
+      const totalRemoved = feedsRemoved + radioRemoved;
+
+      if (totalRemoved === 0) {
+        await showAlert(
+          tr(settings.language, 'No duplicates found in your Firebase collections! All your feeds, podcasts, YouTube channels, and radio stations are unique.', 'Keine Duplikate in deiner Firebase-Datenbank gefunden! Alle deine Feeds, Podcasts, YouTube-Kanäle und Radio-Sender sind eindeutig.'),
+          tr(settings.language, 'Database clean', 'Datenbank sauber')
+        );
+      } else {
+        const confirmedMsg = tr(
+          settings.language,
+          '{total} duplicate entries were removed from your Firebase database ({feeds} feeds/podcasts/YouTube, {radio} radio).',
+          '{total} doppelte Einträge wurden aus deiner Firebase-Datenbank entfernt ({feeds} Feeds/Podcasts/YouTube, {radio} Radio).'
+        )
+          .replace('{total}', String(totalRemoved))
+          .replace('{feeds}', String(feedsRemoved))
+          .replace('{radio}', String(radioRemoved));
+        await showAlert(confirmedMsg, tr(settings.language, 'Duplicates removed', 'Duplikate entfernt'));
+      }
+    } catch (err: any) {
+      console.error('User duplicate cleanup error:', err);
+      await showAlert(
+        tr(settings.language, 'Error cleaning up duplicates: {msg}', 'Fehler beim Bereinigen der Duplikate: {msg}').replace('{msg}', err.message || ''),
+        tr(settings.language, 'Error', 'Fehler')
+      );
+    } finally {
+      setCleaningDuplicates(false);
     }
   };
   
@@ -651,18 +784,26 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-gray-200 dark:border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-gray-200 dark:border-white/10">
               <div className="flex flex-col">
                 <span className="font-semibold">{t('opml-data') || 'OPML Daten'}</span>
                 <span className="text-xs text-gray-500">{t('opml-data-desc') || 'Feeds importieren oder exportieren.'}</span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input type="file" ref={fileInputRef} className="hidden" accept=".opml,.xml" onChange={handleImportOPML} />
-                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all">
+                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all cursor-pointer">
                   <Download className="w-4 h-4" /> {tr(settings.language, 'Import', 'Importieren')}
                 </button>
-                <button onClick={handleExportOPML} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all">
+                <button onClick={handleExportOPML} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all cursor-pointer">
                   <Upload className="w-4 h-4" /> {tr(settings.language, 'Export', 'Exportieren')}
+                </button>
+                <button
+                  onClick={handleCleanupUserDuplicates}
+                  disabled={cleaningDuplicates}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {cleaningDuplicates ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  {tr(settings.language, 'Remove duplicates', 'Duplikate entfernen')}
                 </button>
               </div>
             </div>

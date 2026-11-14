@@ -167,3 +167,77 @@ export const handleInternalLinkClick = (e: React.MouseEvent, navigate: (path: st
         }
     }
 };
+
+/**
+ * Normalizes a source URL (protocol, www., case, trailing slashes) for duplicate detection.
+ */
+export const normalizeSourceUrl = (url?: string): string => {
+  if (!url) return '';
+  return url
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/+$/, '');
+};
+
+/**
+ * Generates a deterministic, Firestore-safe document ID from a normalized source URL.
+ * Guarantees that concurrent or repeated writes for the same URL target the same document ID.
+ */
+export const getSourceDocId = (url: string, prefix = 'src'): string => {
+  const norm = normalizeSourceUrl(url) || url.trim().toLowerCase();
+  let h1 = 0x811c9dc5;
+  let h2 = 5381;
+  for (let i = 0; i < norm.length; i++) {
+    const ch = norm.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 = ((h2 << 5) + h2) ^ ch;
+  }
+  const hashHex = ((h1 >>> 0).toString(16).padStart(8, '0')) + ((h2 >>> 0).toString(16).padStart(8, '0'));
+  const slug = norm
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return `${prefix}-${slug || 'url'}-${hashHex}`;
+};
+
+/**
+ * Extracts a numeric upload/creation timestamp in milliseconds from a source document.
+ */
+export const getSourceTimestamp = (source: any): number => {
+  if (!source) return 0;
+  const candidates = [source.addedAt, source.createdAt, source.updatedAt, source.timestamp];
+  for (const val of candidates) {
+    if (val === undefined || val === null || val === '') continue;
+    if (typeof val === 'number' && !Number.isNaN(val) && val > 0) return val;
+    if (typeof val === 'object') {
+      if (typeof val.toMillis === 'function') return val.toMillis();
+      if (typeof val.seconds === 'number') return val.seconds * 1000;
+    }
+    if (typeof val === 'string') {
+      const parsed = Date.parse(val);
+      if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+    }
+  }
+  return 0;
+};
+
+/**
+ * Formats a source's upload/creation date cleanly in the active UI language.
+ */
+export const formatSourceDate = (source: any, language: string): string | null => {
+  const ts = getSourceTimestamp(source);
+  if (!ts) return null;
+  try {
+    const locale = language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : language === 'es' ? 'es-ES' : 'de-CH';
+    return new Date(ts).toLocaleDateString(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  } catch {
+    return null;
+  }
+};

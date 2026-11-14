@@ -2696,5 +2696,130 @@
     "de": "{count} neue Standard-Quellen wurden erfolgreich hinzugefügt und bestehende Einträge wurden aktualisiert!",
     "fr": "{count} nouvelles sources par défaut ont été ajoutées avec succès et les entrées existantes ont été mises à jour !",
     "es": "¡Se añadieron {count} nuevas fuentes predeterminadas y se actualizaron las entradas existentes!"
+  },
+  "Newest": {
+    "de": "Neueste",
+    "fr": "Plus récents",
+    "es": "Más recientes"
+  },
+  "+ Load more": {
+    "de": "+ Weitere laden",
+    "fr": "+ Charger plus",
+    "es": "+ Cargar más"
+  },
+  "\"{title}\" is already in your list.": {
+    "de": "\"{title}\" ist bereits in deiner Liste vorhanden.",
+    "fr": "« {title} » est déjà présent dans votre liste.",
+    "es": "\"{title}\" ya está en tu lista."
+  },
+  "OPML import complete: {added} new feeds added, {skipped} duplicates skipped.": {
+    "de": "OPML-Import abgeschlossen: {added} neue Feeds hinzugefügt, {skipped} Duplikate übersprungen.",
+    "fr": "Importation OPML terminée : {added} nouveaux flux ajoutés, {skipped} doublons ignorés.",
+    "es": "Importación OPML completada: {added} feeds nuevos añadidos, {skipped} duplicados omitidos."
+  },
+  "OPML Import": {
+    "de": "OPML-Import",
+    "fr": "Importation OPML",
+    "es": "Importación OPML"
+  },
+  "Please enter a valid URL.": {
+    "de": "Bitte gib eine gültige URL ein.",
+    "fr": "Veuillez saisir une URL valide.",
+    "es": "Por favor, introduce una URL válida."
+  },
+  "A source with this URL already exists: \"{title}\"": {
+    "de": "Eine Quelle mit dieser URL existiert bereits: \"{title}\"",
+    "fr": "Une source avec cette URL existe déjà : « {title} »",
+    "es": "Ya existe una fuente con esta URL: \"{title}\""
+  },
+  "Duplicate detected": {
+    "de": "Duplikat erkannt",
+    "fr": "Doublon détecté",
+    "es": "Duplicado detectado"
+  },
+  "Remove duplicates": {
+    "de": "Duplikate entfernen",
+    "fr": "Supprimer les doublons",
+    "es": "Eliminar duplicados"
+  },
+  "Scans the entire Firebase database (Feeds, Radio, YouTube, Podcasts) and merges/removes duplicate URLs": {
+    "de": "Durchsucht die gesamte Firebase-Datenbank (Feeds, Radio, YouTube, Podcasts) und führt doppelte URLs zusammen",
+    "fr": "Analyse toute la base de données Firebase (Flux, Radio, YouTube, Podcasts) et fusionne/supprime les URL en double",
+    "es": "Analiza toda la base de datos de Firebase (Feeds, Radio, YouTube, Podcasts) y fusiona o elimina las URL duplicadas"
+  },
+  "No duplicates found in the Firebase database! All sources across Feeds, Radio, YouTube, and Podcasts are unique.": {
+    "de": "Keine Duplikate in der Firebase-Datenbank gefunden! Alle Quellen in Feeds, Radio, YouTube und Podcasts sind eindeutig.",
+    "fr": "Aucun doublon trouvé dans la base de données Firebase ! Toutes les sources (Flux, Radio, YouTube et Podcasts) sont uniques.",
+    "es": "¡No se encontraron duplicados en la base de datos de Firebase! Todas las fuentes de Feeds, Radio, YouTube y Podcasts son únicas."
+  },
+  "Database clean": {
+    "de": "Datenbank sauber",
+    "fr": "Base de données propre",
+    "es": "Base de datos limpia"
+  },
+  "{count} duplicate entries were found in the Firebase database (Feeds: {feeds}, Podcasts: {podcasts}, YouTube: {youtube}, Radio: {radio}). Do you want to merge their metadata and delete all duplicates now?": {
+    "de": "In der Firebase-Datenbank wurden {count} doppelte Einträge gefunden (Feeds: {feeds}, Podcasts: {podcasts}, YouTube: {youtube}, Radio: {radio}). Möchtest du deren Metadaten zusammenführen und alle Duplikate jetzt löschen?",
+    "fr": "{count} entrées en double ont été trouvées dans la base de données Firebase (Flux : {feeds}, Podcasts : {podcasts}, YouTube : {youtube}, Radio : {radio}). Voulez-vous fusionner leurs métadonnées et supprimer tous les doublons maintenant ?",
+    "es": "Se encontraron {count} entradas duplicadas en la base de datos de Firebase (Feeds: {feeds}, Podcasts: {podcasts}, YouTube: {youtube}, Radio: {radio}). ¿Quieres fusionar sus metadatos y eliminar todos los duplicados ahora?"
+  },
+  "Remove database duplicates": {
+    "de": "Datenbank-Duplikate entfernen",
+    "fr": "Supprimer les doublons de la base de données",
+    "es": "Eliminar duplicados de la base de datos"
+  },
+  "Remove duplicates now": {
+    "de": "Duplikate jetzt entfernen",
+    "fr": "Supprimer les doublons maintenant",
+    "es": "Eliminar duplicados ahora"
+  },
+  "Successfully removed {count} duplicate entries from the Firebase database!": {
+    "de": "{count} doppelte Einträge wurden erfolgreich aus der Firebase-Datenbank entfernt!",
+    "fr": "{count} entrées en double ont été supprimées avec succès de la base de données Firebase !",
+    "es": "¡Se eliminaron correctamente {count} entradas duplicadas de la base de datos de Firebase!"
+  },
+  "Deduplication complete": {
+    "de": "Bereinigung abgeschlossen",
+    "fr": "Déduplication terminée",
+    "es": "Deduplicación completada"
+  },
+  "Error removing duplicates: {msg}": {
+    "de": "Fehler beim Entfernen der Duplikate: {msg}",
+    "fr": "Erreur lors de la suppression des doublons : {msg}",
+    "es": "Error al eliminar duplicados: {msg}"
+  },
+  "No duplicates found in your Firebase collections! All your feeds, podcasts, YouTube channels, and radio stations are unique.": {
+    "de": "Keine Duplikate in deiner Firebase-Datenbank gefunden! Alle deine Feeds, Podcasts, YouTube-Kanäle und Radio-Sender sind eindeutig.",
+    "fr": "Aucun doublon trouvé dans vos collections Firebase ! Tous vos flux, podcasts, chaînes YouTube et stations de radio sont uniques.",
+    "es": "¡No se encontraron duplicados en tus colecciones de Firebase! Todos tus feeds, podcasts, canales de YouTube y emisoras de radio son únicos."
+  },
+  "{total} duplicate entries were removed from your Firebase database ({feeds} feeds/podcasts/YouTube, {radio} radio).": {
+    "de": "{total} doppelte Einträge wurden aus deiner Firebase-Datenbank entfernt ({feeds} Feeds/Podcasts/YouTube, {radio} Radio).",
+    "fr": "{total} entrées en double ont été supprimées de votre base de données Firebase ({feeds} flux/podcasts/YouTube, {radio} radio).",
+    "es": "Se eliminaron {total} entradas duplicadas de tu base de datos de Firebase ({feeds} feeds/podcasts/YouTube, {radio} radio)."
+  },
+  "Duplicates removed": {
+    "de": "Duplikate entfernt",
+    "fr": "Doublons supprimés",
+    "es": "Duplicados eliminados"
+  },
+  "Error cleaning up duplicates: {msg}": {
+    "de": "Fehler beim Bereinigen der Duplikate: {msg}",
+    "fr": "Erreur lors du nettoyage des doublons : {msg}",
+    "es": "Error al limpiar los duplicados: {msg}"
+  },
+  "Remove dead links (404)": {
+    "de": "Tote Links löschen (404)",
+    "fr": "Supprimer les liens morts (404)",
+    "es": "Eliminar enlaces rotos (404)"
+  },
+  "Checks sources for 404/unreachable URLs and deletes broken links": {
+    "de": "Prüft Quellen auf 404/Nicht-Erreichbarkeit und löscht defekte Links",
+    "fr": "Vérifie les sources pour détecter les erreurs 404 ou URL inaccessibles et supprime les liens cassés",
+    "es": "Comprueba las fuentes en busca de errores 404 o URL inaccesibles y elimina los enlaces rotos"
+  },
+  "DB Check": {
+    "de": "DB Check",
+    "fr": "Vérification DB",
+    "es": "Verificación DB"
   }
 }

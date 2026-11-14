@@ -19,11 +19,9 @@ import { tr } from '../../lib/t';
 import { DiscoverCard } from './DiscoverCard';
 import { DiscoverFilterBar } from './DiscoverFilterBar';
 import { processImageFile } from '../../lib/imageUtils';
+import { getSourceTimestamp, normalizeSourceUrl, getSourceDocId } from '../../lib/utils';
 
-const normalizeUrl = (url?: string) => {
-  if (!url) return '';
-  return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
-};
+const normalizeUrl = normalizeSourceUrl;
 
 const deduplicateSources = (sources: any[]): any[] => {
   const map = new Map<string, any>();
@@ -37,7 +35,26 @@ const deduplicateSources = (sources: any[]): any[] => {
     } else {
       const existing = map.get(key);
       const chosen = (item.customImageUrl || item.imageUrl) ? item : existing;
-      map.set(key, { ...existing, ...chosen });
+      const bestImageUrl = item.customImageUrl || item.imageUrl || existing.customImageUrl || existing.imageUrl;
+      const bestAddedAt = item.addedAt || existing.addedAt;
+      const bestCreatedAt = item.createdAt || existing.createdAt;
+      const bestUpdatedAt = item.updatedAt || existing.updatedAt;
+      const bestTimestamp = item.timestamp || existing.timestamp;
+      const bestId = (item.id && !String(item.id).startsWith('default-') && !String(item.id).startsWith('ext-'))
+        ? item.id
+        : (existing.id || item.id);
+      map.set(key, {
+        ...existing,
+        ...chosen,
+        id: bestId,
+        ...(bestImageUrl ? { imageUrl: bestImageUrl } : {}),
+        ...(item.customImageUrl || existing.customImageUrl ? { customImageUrl: item.customImageUrl || existing.customImageUrl } : {}),
+        ...(bestAddedAt ? { addedAt: bestAddedAt } : {}),
+        ...(bestCreatedAt ? { createdAt: bestCreatedAt } : {}),
+        ...(bestUpdatedAt ? { updatedAt: bestUpdatedAt } : {}),
+        ...(bestTimestamp ? { timestamp: bestTimestamp } : {}),
+        ...(item.addedBy || existing.addedBy ? { addedBy: item.addedBy || existing.addedBy } : {}),
+      });
     }
   }
   return Array.from(map.values()).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
@@ -77,7 +94,7 @@ export function DiscoverPage() {
   const [loading, setLoading] = useState(false);
   const [dbFilterCategory, setDbFilterCategory] = useState<string>('Alle');
   const [dbFilterLanguage, setDbFilterLanguage] = useState<string>('Alle');
-  const [sortBy, setSortBy] = useState<'default' | 'abc' | 'subscribed'>('default');
+  const [sortBy, setSortBy] = useState<'default' | 'newest' | 'abc' | 'subscribed'>('default');
   
   const [editingSource, setEditingSource] = useState<any>(null);
   const [editFile, setEditFile] = useState<File | null>(null);
@@ -205,13 +222,11 @@ export function DiscoverPage() {
         if (!targetDocId && editingSource.id && !editingSource.id.startsWith('default-')) {
           targetDocId = editingSource.id;
         }
-
-        if (targetDocId) {
-          await setDoc(doc(db, 'publicSources', targetDocId), fullDocData, { merge: true });
-        } else {
-          const newDocRef = await addDoc(collection(db, 'publicSources'), fullDocData);
-          targetDocId = newDocRef.id;
+        if (!targetDocId && fullDocData.url) {
+          targetDocId = getSourceDocId(fullDocData.url);
         }
+
+        await setDoc(doc(db, 'publicSources', targetDocId), fullDocData, { merge: true });
 
         // Immediately update local publicFeeds state so UI reflects changes
         const updatedItem = {
@@ -233,39 +248,38 @@ export function DiscoverPage() {
             return item;
           });
         });
+        // Also sync updates to the admin's own subscribed copy if they have already added it
+        if (editingSource.url) {
+          const matchingUserFeed = userFeeds.find(f => normalizeUrl(f.url) === normalizeUrl(editingSource.url));
+          if (matchingUserFeed) {
+            try {
+              await setDoc(doc(db, 'users', auth.currentUser.uid, 'feeds', matchingUserFeed.id), {
+                imageUrl: finalImageUrl,
+                customImageUrl: finalImageUrl,
+                title: updateData.title || matchingUserFeed.title
+              }, { merge: true });
+            } catch (e) {
+              console.warn('Could not update user feed copy:', e);
+            }
+          }
+          const matchingUserRadio = userRadio.find(r => normalizeUrl(r.url) === normalizeUrl(editingSource.url));
+          if (matchingUserRadio) {
+            try {
+              await setDoc(doc(db, 'users', auth.currentUser.uid, 'radioStations', matchingUserRadio.id), {
+                faviconUrl: finalImageUrl,
+                imageUrl: finalImageUrl,
+                customImageUrl: finalImageUrl,
+                title: updateData.title || matchingUserRadio.title
+              }, { merge: true });
+            } catch (e) {
+              console.warn('Could not update user radio copy:', e);
+            }
+          }
+        }
       } else {
         const collectionName = editingSource.isRadio ? 'radioStations' : 'feeds';
         const docRef = doc(db, 'users', auth.currentUser.uid, collectionName, editingSource.id);
         await setDoc(docRef, updateData, { merge: true });
-      }
-
-      // Also sync updates to the user's subscribed feeds/stations if they have already added it
-      if (editingSource.url) {
-        const matchingUserFeed = userFeeds.find(f => normalizeUrl(f.url) === normalizeUrl(editingSource.url));
-        if (matchingUserFeed) {
-          try {
-            await setDoc(doc(db, 'users', auth.currentUser.uid, 'feeds', matchingUserFeed.id), {
-              imageUrl: finalImageUrl,
-              customImageUrl: finalImageUrl,
-              title: updateData.title || matchingUserFeed.title
-            }, { merge: true });
-          } catch (e) {
-            console.warn('Could not update user feed copy:', e);
-          }
-        }
-        const matchingUserRadio = userRadio.find(r => normalizeUrl(r.url) === normalizeUrl(editingSource.url));
-        if (matchingUserRadio) {
-          try {
-            await setDoc(doc(db, 'users', auth.currentUser.uid, 'radioStations', matchingUserRadio.id), {
-              faviconUrl: finalImageUrl,
-              imageUrl: finalImageUrl,
-              customImageUrl: finalImageUrl,
-              title: updateData.title || matchingUserRadio.title
-            }, { merge: true });
-          } catch (e) {
-            console.warn('Could not update user radio copy:', e);
-          }
-        }
       }
       
       setEditingSource(null);
@@ -300,58 +314,92 @@ export function DiscoverPage() {
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth.currentUser || !url) return;
+    const trimmedUrl = url.trim();
+    const trimmedTitle = title.trim();
+    if (!auth.currentUser || !trimmedUrl) return;
     setLoading(true);
 
     try {
+      const normInputUrl = normalizeSourceUrl(trimmedUrl);
+      const personalCol = type === 'radio' ? 'radioStations' : 'feeds';
+      let existsInPersonal = type === 'radio'
+        ? userRadio.some(r => normalizeSourceUrl(r.url) === normInputUrl)
+        : userFeeds.some(f => normalizeSourceUrl(f.url) === normInputUrl);
+
+      if (!existsInPersonal) {
+        try {
+          const personalSnap = await getDocs(collection(db, 'users', auth.currentUser.uid, personalCol));
+          existsInPersonal = personalSnap.docs.some(d => normalizeSourceUrl(d.data().url) === normInputUrl);
+        } catch (_) {}
+      }
+
+      let existsInPublic = publicFeeds.some(p => !p.isUserCustom && normalizeSourceUrl(p.url) === normInputUrl);
+      if (sharePublicly && !existsInPublic) {
+        try {
+          const publicSnap = await getDocs(collection(db, 'publicSources'));
+          existsInPublic = publicSnap.docs.some(d => !d.data().deleted && normalizeSourceUrl(d.data().url) === normInputUrl);
+        } catch (_) {}
+      }
+
+      if (existsInPersonal && (!sharePublicly || existsInPublic)) {
+        const displayTitle = trimmedTitle || trimmedUrl;
+        showToast(tr(settings.language, '"{title}" is already in your list.', '"{title}" ist bereits in deiner Liste vorhanden.').replace('{title}', displayTitle));
+        setLoading(false);
+        return;
+      }
+
+      const deterministicDocId = getSourceDocId(trimmedUrl);
+
       if (type === 'radio') {
-        if (!title) {
+        if (!trimmedTitle) {
           showToast(tr(settings.language, 'Title is required for radio stations.', 'Titel ist für Radio Sender erforderlich.'));
           setLoading(false);
           return;
         }
-        await addDoc(collection(db, 'users', auth.currentUser.uid, 'radioStations'), {
-          title,
-          url,
-          category: radioGenre,
-          language: sourceLanguage,
-          faviconUrl: icon || null,
-          addedAt: Date.now()
-        });
+        if (!existsInPersonal) {
+          await setDoc(doc(db, 'users', auth.currentUser.uid, 'radioStations', deterministicDocId), {
+            title: trimmedTitle,
+            url: trimmedUrl,
+            category: radioGenre,
+            language: sourceLanguage,
+            faviconUrl: icon || null,
+            addedAt: Date.now()
+          }, { merge: true });
+        }
 
-        if (sharePublicly) {
+        if (sharePublicly && !existsInPublic) {
           try {
-            await addDoc(collection(db, 'publicSources'), {
-              title,
-              url,
+            await setDoc(doc(db, 'publicSources', deterministicDocId), {
+              title: trimmedTitle,
+              url: trimmedUrl,
               category: radioGenre,
               language: sourceLanguage,
               type: 'radio',
               imageUrl: icon || null,
               addedBy: auth.currentUser.uid,
               addedAt: new Date().toISOString()
-            });
+            }, { merge: true });
           } catch (e) {
             console.error("error adding to public sources", e);
           }
         }
 
-        showToast(tr(settings.language, '"{title}" was added successfully!', '"{title}" wurde erfolgreich hinzugefügt!').replace('{title}', title));
+        showToast(tr(settings.language, '"{title}" was added successfully!', '"{title}" wurde erfolgreich hinzugefügt!').replace('{title}', trimmedTitle));
       } else {
         const res = await fetch('/api/rss', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url })
+          body: JSON.stringify({ url: trimmedUrl })
         });
         
         let fetchedData: any = {};
         if (res.ok) {
           fetchedData = await res.json();
-        } else if (!title) {
+        } else if (!trimmedTitle) {
           throw new Error(tr(settings.language, 'Could not load RSS automatically. Please enter title manually.', 'RSS konnte nicht automatisch geladen werden. Bitte Titel manuell eingeben.'));
         }
 
-        const finalTitle = title || fetchedData.title || url;
+        const finalTitle = trimmedTitle || fetchedData.title || trimmedUrl;
         const imageUrl = icon || fetchedData.image?.url;
         let categoryValue = type === 'radio' ? 'Radio' : (feedCategory || 'Allgemein');
         if (categoryValue === 'Technik') {
@@ -361,7 +409,7 @@ export function DiscoverPage() {
         const docData: any = {
           userId: auth.currentUser.uid,
           title: finalTitle,
-          url,
+          url: trimmedUrl,
           category: categoryValue,
           language: sourceLanguage,
           type: type,
@@ -371,20 +419,22 @@ export function DiscoverPage() {
         if (fetchedData.bannerUrl) docData.bannerUrl = fetchedData.bannerUrl;
         if (type === 'podcasts' || fetchedData.isPodcast) docData.isPodcast = true;
 
-        await addDoc(collection(db, 'users', auth.currentUser.uid, 'feeds'), docData);
+        if (!existsInPersonal) {
+          await setDoc(doc(db, 'users', auth.currentUser.uid, 'feeds', deterministicDocId), docData, { merge: true });
+        }
 
-        if (sharePublicly) {
+        if (sharePublicly && !existsInPublic) {
           try {
-            await addDoc(collection(db, 'publicSources'), {
+            await setDoc(doc(db, 'publicSources', deterministicDocId), {
               title: finalTitle,
-              url,
+              url: trimmedUrl,
               category: categoryValue,
               language: sourceLanguage,
               type: type,
               imageUrl: imageUrl || null,
               addedBy: auth.currentUser.uid,
               addedAt: new Date().toISOString()
-            });
+            }, { merge: true });
           } catch (e) {
             console.error("error adding to public sources", e);
           }
@@ -554,10 +604,12 @@ export function DiscoverPage() {
         await deleteDoc(doc(db, 'publicSources', id));
         if (feedUrl) {
           try {
-            const qUrl = query(collection(db, 'publicSources'), where('url', '==', feedUrl));
-            const snap = await getDocs(qUrl);
+            const normDel = normalizeSourceUrl(feedUrl);
+            const snap = await getDocs(collection(db, 'publicSources'));
             for (const d of snap.docs) {
-              await deleteDoc(d.ref);
+              if (normalizeSourceUrl(d.data().url) === normDel) {
+                await deleteDoc(d.ref);
+              }
             }
           } catch (e) {}
         }
@@ -622,6 +674,12 @@ export function DiscoverPage() {
       return;
     }
 
+    const normUrl = normalizeSourceUrl(itemUrl);
+    if (userFeeds.some(f => normalizeSourceUrl(f.url) === normUrl)) {
+      showToast(tr(settings.language, '"{title}" is already in your list.', '"{title}" ist bereits in deiner Liste vorhanden.').replace('{title}', itemTitle));
+      return;
+    }
+
     setAddingIds(prev => [...prev, itemTitle]);
     try {
       let imageUrl = customImageUrl || null;
@@ -645,8 +703,9 @@ export function DiscoverPage() {
       const docData: any = {
         userId: auth.currentUser.uid,
         title: itemTitle,
-        url: itemUrl,
-        category: cat
+        url: itemUrl.trim(),
+        category: cat,
+        addedAt: Date.now()
       };
       
       if (authorInfo) {
@@ -662,7 +721,7 @@ export function DiscoverPage() {
       if (bannerUrl) docData.bannerUrl = bannerUrl;
       if (itemType) docData.type = itemType;
 
-      await addDoc(feedsRef, docData);
+      await setDoc(doc(feedsRef, getSourceDocId(itemUrl)), docData, { merge: true });
       showToast(tr(settings.language, '"{title}" has been added!', '"{title}" wurde hinzugefügt!').replace('{title}', itemTitle));
     } catch (error) {
       console.error(error);
@@ -677,16 +736,22 @@ export function DiscoverPage() {
       showToast(tr(settings.language, 'Stream URL missing', 'Stream URL fehlt'));
       return;
     }
+
+    const normUrl = normalizeSourceUrl(itemUrl);
+    if (userRadio.some(r => normalizeSourceUrl(r.url) === normUrl)) {
+      showToast(tr(settings.language, '"{title}" is already in your list.', '"{title}" ist bereits in deiner Liste vorhanden.').replace('{title}', itemTitle));
+      return;
+    }
     
     setAddingIds(prev => [...prev, itemTitle]);
     try {
-      await addDoc(collection(db, 'users', auth.currentUser.uid, 'radioStations'), {
+      await setDoc(doc(db, 'users', auth.currentUser.uid, 'radioStations', getSourceDocId(itemUrl)), {
         title: itemTitle,
-        url: itemUrl,
+        url: itemUrl.trim(),
         imageUrl: imageUrl || null,
         category: radioCat || 'Pop',
         addedAt: Date.now()
-      });
+      }, { merge: true });
       showToast(tr(settings.language, '"{title}" has been added!', '"{title}" wurde hinzugefügt!').replace('{title}', itemTitle));
     } catch (error) {
       console.error(error);
@@ -712,6 +777,56 @@ export function DiscoverPage() {
     } else if (category === 'radio') {
       rawList = publicFeeds.filter(p => p.type === 'radio' || p.category === 'Radio');
     }
+
+    // Merge user's own uploaded/imported sources if not already in publicFeeds
+    const publicUrlSet = new Set(rawList.map(item => normalizeUrl(item.url)).filter(Boolean));
+    const userCandidates = category === 'radio'
+      ? userRadio.map(r => ({ ...r, type: 'radio', isRadio: true }))
+      : userFeeds.filter(u => {
+          if (category === 'feeds') return isFeedItem(u);
+          if (category === 'podcasts') return u.type === 'podcasts' || u.isPodcast || u.category === 'Podcast';
+          if (category === 'youtube') return isYouTubeItem(u);
+          return false;
+        });
+
+    const userCustomItems = userCandidates
+      .filter(u => {
+        const nu = normalizeUrl(u.url);
+        return nu && !publicUrlSet.has(nu);
+      })
+      .map(u => ({ ...u, isUserCustom: true }));
+
+    if (userCustomItems.length > 0) {
+      rawList = [...rawList, ...userCustomItems];
+    }
+
+    // Build lookup of user's subscribed entries and overlay any user customizations (title, category, language, cover)
+    const userByNormUrl = new Map<string, any>();
+    for (const uc of userCandidates) {
+      const nu = normalizeUrl(uc.url);
+      if (nu && !userByNormUrl.has(nu)) {
+        userByNormUrl.set(nu, uc);
+      }
+    }
+
+    rawList = rawList.map(item => {
+      const nu = normalizeUrl(item.url);
+      const userDoc = nu ? userByNormUrl.get(nu) : undefined;
+      if (!userDoc) return item;
+      const userCustomCover = userDoc.customImageUrl !== undefined ? userDoc.customImageUrl : undefined;
+      const effectiveCover = userCustomCover !== undefined
+        ? userCustomCover
+        : (userDoc.imageUrl || userDoc.faviconUrl || item.imageUrl);
+      return {
+        ...item,
+        title: userDoc.title || item.title,
+        category: userDoc.category || item.category,
+        language: userDoc.language !== undefined ? userDoc.language : item.language,
+        imageUrl: effectiveCover,
+        ...(userCustomCover !== undefined ? { customImageUrl: userCustomCover } : {}),
+        url: userDoc.url || item.url,
+      };
+    });
 
     // Extract unique categories preserving canonical casing
     const CANONICAL_CATS = [...FEED_CATEGORIES, 'True Crime', 'Comedy', 'Gaming', 'Interview', 'Radio', 'YouTube', 'Podcast', 'AI News', 'Tips & Tricks', 'Game Music', 'Heavy Metal', 'Dance / Electronic', 'Hip Hop', 'KPop'];
@@ -741,9 +856,10 @@ export function DiscoverPage() {
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const titleMatch = item.title?.toLowerCase().includes(q);
+        const descMatch = item.description?.toLowerCase().includes(q);
         const urlMatch = item.url?.toLowerCase().includes(q);
         const authorMatch = item.authorName?.toLowerCase().includes(q) || item.authorBio?.toLowerCase().includes(q);
-        if (!titleMatch && !urlMatch && !authorMatch) return false;
+        if (!titleMatch && !descMatch && !urlMatch && !authorMatch) return false;
       }
 
       return true;
@@ -751,13 +867,17 @@ export function DiscoverPage() {
 
     // Apply Sorting
     filtered.sort((a, b) => {
+      if (sortBy === 'newest') {
+        const timeDiff = getSourceTimestamp(b) - getSourceTimestamp(a);
+        if (timeDiff !== 0) return timeDiff;
+        const nameA = a.authorName || a.title || '';
+        const nameB = b.authorName || b.title || '';
+        return nameA.localeCompare(nameB);
+      }
+
       if (sortBy === 'subscribed') {
-        const isAddedA = category === 'radio' 
-          ? userRadio.some(r => r.url === a.url)
-          : userFeeds.some(f => f.url === a.url);
-        const isAddedB = category === 'radio' 
-          ? userRadio.some(r => r.url === b.url)
-          : userFeeds.some(f => f.url === b.url);
+        const isAddedA = userByNormUrl.has(normalizeUrl(a.url));
+        const isAddedB = userByNormUrl.has(normalizeUrl(b.url));
 
         if (isAddedA && !isAddedB) return -1;
         if (!isAddedA && isAddedB) return 1;
@@ -1021,15 +1141,13 @@ export function DiscoverPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-4">
               {currentCategoryData.items.slice(0, visibleCount).map((item, idx) => {
-                const isAlreadyAdded = category === 'radio'
-                  ? userRadio.some(r => r.url === item.url)
-                  : userFeeds.some(f => f.url === item.url);
-
+                const itemNormUrl = normalizeSourceUrl(item.url);
                 const matchingItem = category === 'radio'
-                  ? userRadio.find(r => r.url === item.url)
-                  : userFeeds.find(f => f.url === item.url);
+                  ? userRadio.find(r => normalizeSourceUrl(r.url) === itemNormUrl)
+                  : userFeeds.find(f => normalizeSourceUrl(f.url) === itemNormUrl);
+                const isAlreadyAdded = Boolean(matchingItem);
 
                 return (
                   <DiscoverCard 
@@ -1040,7 +1158,7 @@ export function DiscoverPage() {
                     matchingItem={matchingItem}
                     isAdding={addingIds.includes(item.title)}
                     isPreviewing={previewingIds.includes(item.url)}
-                    isAdmin={isAdmin}
+                    isAdmin={isAdmin && !item.isUserCustom}
                     onAdd={(targetItem, fallbackImg) => {
                       if (category === 'radio') {
                         handleAddRadio(targetItem.title, targetItem.url, targetItem.imageUrl || fallbackImg, targetItem.category);
@@ -1050,8 +1168,17 @@ export function DiscoverPage() {
                     }}
                     onDeleteUserSource={(id, isRad) => handleDeleteFeed(id, isRad)}
                     onCardClick={handleDiscoverCardClick}
-                    onEdit={(targetItem) => setEditingSource(targetItem)}
-                    onDeletePublic={(id) => handleDeletePublicFeed(id, item.url)}
+                    onEdit={item.isUserCustom ? undefined : (targetItem) => setEditingSource(targetItem)}
+                    onEditUser={(targetItem, userDoc) => setEditingSource({
+                      ...targetItem,
+                      ...userDoc,
+                      id: userDoc.id,
+                      isPublic: false,
+                      isRadio: category === 'radio' || userDoc.isRadio || targetItem.type === 'radio',
+                      isPodcast: category === 'podcasts' || userDoc.isPodcast || targetItem.type === 'podcasts',
+                      type: userDoc.type || targetItem.type || category,
+                    })}
+                    onDeletePublic={item.isUserCustom ? undefined : (id) => handleDeletePublicFeed(id, item.url)}
                     onPreviewPodcast={handlePreviewPodcast}
                     onPreviewRadio={handlePreviewRadio}
                   />
@@ -1277,11 +1404,30 @@ export function DiscoverPage() {
                 </div>
               )}
 
-              <div className="pt-2">
+              <div className="pt-2 flex items-center gap-2.5">
+                {isAdmin && editingSource.isPublic && editingSource.id && (
+                  <button
+                    type="button"
+                    disabled={editUploading}
+                    onClick={async () => {
+                      const idToDelete = editingSource.id;
+                      const urlToDelete = editingSource.url;
+                      const titleToDelete = editingSource.title;
+                      setEditingSource(null);
+                      setEditFile(null);
+                      await handleDeletePublicFeed(idToDelete, urlToDelete, titleToDelete);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 font-semibold text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    title={tr(settings.language, 'Delete', 'Löschen')}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>{tr(settings.language, 'Delete', 'Löschen')}</span>
+                  </button>
+                )}
                 <button 
                   type="submit" 
                   disabled={editUploading}
-                  className="w-full bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-semibold py-2.5 px-4 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 text-sm shadow-sm"
+                  className="flex-1 bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-semibold py-2.5 px-4 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 text-sm shadow-sm cursor-pointer"
                 >
                   {editUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : tr(settings.language, 'Save', 'Speichern')}
                 </button>

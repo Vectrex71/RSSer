@@ -1,6 +1,7 @@
-import { collection, getDocs, addDoc, query, where, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc, query, where, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { DEFAULT_SOURCES } from './defaultSourcesData';
+import { normalizeSourceUrl, getSourceDocId } from './utils';
 
 export { DEFAULT_SOURCES };
 
@@ -31,21 +32,38 @@ export async function generateDefaultSources() {
     }
   }
 
+  // Build normalized lookup of existing publicSources so protocol/www/trailing-slash differences do not duplicate
+  const allPublicSnaps = await getDocs(collection(db, 'publicSources'));
+  const existingByNormUrl = new Map<string, any[]>();
+  for (const docSnap of allPublicSnaps.docs) {
+    const data = docSnap.data();
+    const norm = normalizeSourceUrl(data.url);
+    if (!norm) continue;
+    const arr = existingByNormUrl.get(norm) || [];
+    arr.push(docSnap);
+    existingByNormUrl.set(norm, arr);
+  }
+
   for (const item of DEFAULT_SOURCES) {
-    const qItems = query(collection(db, 'publicSources'), where('url', '==', item.url));
-    const snaps = await getDocs(qItems);
+    const norm = normalizeSourceUrl(item.url);
+    const matches = norm ? existingByNormUrl.get(norm) : undefined;
     
-    if (snaps.empty) {
-      await addDoc(collection(db, 'publicSources'), {
+    if (!matches || matches.length === 0) {
+      const docId = getSourceDocId(item.url, 'default');
+      const docRef = doc(db, 'publicSources', docId);
+      await setDoc(docRef, {
         ...item,
         createdAt: new Date().toISOString()
-      });
+      }, { merge: true });
+      if (norm) {
+        existingByNormUrl.set(norm, [{ id: docId, ref: docRef, data: () => item }]);
+      }
       count++;
     } else {
       // Migrate existing items to include language if missing
-      for (const docSnap of snaps.docs) {
-        const data = docSnap.data();
-        if (!data.language && item.language) {
+      for (const docSnap of matches) {
+        const data = typeof docSnap.data === 'function' ? docSnap.data() : {};
+        if (!data.language && item.language && docSnap.ref) {
           try {
             await updateDoc(docSnap.ref, { language: item.language });
           } catch (e) {

@@ -17,6 +17,7 @@ export interface DiscoverCardProps {
   onDeleteUserSource: (id: string, isRadio: boolean) => void;
   onCardClick: (e: React.MouseEvent, item: any, isAlreadyAdded: boolean) => void;
   onEdit?: (item: any) => void;
+  onEditUser?: (item: any, matchingItem: any) => void;
   onDeletePublic?: (id: string) => void;
   onPreviewPodcast?: (url: string, title: string, img: string | null) => void;
   onPreviewRadio?: (url: string, title: string, img: string | null) => void;
@@ -49,6 +50,7 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
   onDeleteUserSource,
   onCardClick,
   onEdit,
+  onEditUser,
   onDeletePublic,
   onPreviewPodcast,
   onPreviewRadio,
@@ -90,7 +92,7 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
   const domain = bestHost || (item.url ? getRootDomain(item.url) : null);
 
   const getInitialImage = React.useCallback((): string | null => {
-    let raw = item.imageUrl || item.faviconUrl || null;
+    let raw = item.customImageUrl || item.imageUrl || item.faviconUrl || null;
     if (isPodcast) {
       const lowerTitle = (item.title || '').toLowerCase();
       const lowerUrl = (item.url || '').toLowerCase();
@@ -195,180 +197,232 @@ export const DiscoverCard: React.FC<DiscoverCardProps> = ({
   // Standard Clean Editorial Card Layout for Feeds, Podcasts, YouTube, Radio
   const categoryLabel = item.category ? t('cat-' + item.category, item.category) : t('cat-' + category, category);
   const displayTitle = item.title || tr(settings.language, 'Untitled', 'Ohne Titel');
-  const displaySubtitle = category === 'podcasts' 
-    ? (item.author || domain || 'Podcast') 
+  const displaySubtitle = category === 'podcasts'
+    ? (item.author || item.authorName || domain || 'Podcast')
     : (domain || (category === 'youtube' ? tr(settings.language, 'YouTube Channel', 'YouTube Kanal') : ''));
+
+  const cleanDescription = React.useMemo(() => {
+    const raw = (item.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!raw || raw.toLowerCase() === displayTitle.toLowerCase()) return '';
+    return raw;
+  }, [item.description, displayTitle]);
+
+  const urlContext = React.useMemo(() => {
+    const candidate = item.htmlUrl || item.url || '';
+    if (!candidate) return '';
+    try {
+      const parsed = new URL(candidate);
+      const host = parsed.hostname.replace(/^www\./, '');
+      const path = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname.replace(/\/$/, '') : '';
+      return path ? `${host}${path}` : host;
+    } catch {
+      return candidate;
+    }
+  }, [item.htmlUrl, item.url]);
 
   return (
     <div 
       onClick={(e) => onCardClick(e, item, isAlreadyAdded)}
-      className={`group relative flex items-center gap-3 rounded-2xl border transition-all duration-200 p-2.5 sm:p-3 ${
+      className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-200 p-4 sm:p-5 h-full ${
         isDark 
-          ? 'border-white/10 bg-neutral-900/60 hover:bg-neutral-850 hover:border-white/20' 
-          : 'border-gray-200/90 bg-white hover:bg-neutral-50/90 shadow-xs hover:shadow-sm'
+          ? 'border-white/10 bg-neutral-900/65 hover:bg-neutral-850 hover:border-white/25' 
+          : 'border-gray-200/90 bg-white hover:bg-neutral-50/90 shadow-xs hover:shadow-md'
       } ${accentTheme.hoverGlow} ${isAlreadyAdded ? 'cursor-pointer' : ''}`}
     >
-      {/* Admin Action Buttons */}
-      {isAdmin && (
-        <div className="absolute -top-2 right-2 flex items-center gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity bg-neutral-900/90 p-0.5 rounded-lg shadow-md">
-          {onEdit && (
+      {/* Top Row: Artwork + Title/Meta + Actions */}
+      <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+        {/* Larger Source Artwork (56x56px) */}
+        <div className="relative shrink-0">
+          <div className="w-14 h-14 rounded-xl border border-neutral-200/80 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 flex items-center justify-center overflow-hidden shadow-2xs">
+            {currentImg ? (
+              <img 
+                loading="lazy" 
+                src={currentImg} 
+                alt={displayTitle} 
+                className="w-full h-full object-cover" 
+                referrerPolicy="no-referrer"
+                onError={handleImageError}
+              />
+            ) : (
+              <div 
+                className={`w-full h-full flex flex-col items-center justify-center select-none transition-colors ${accentTheme.text} ${accentTheme.bgSubtle}`}
+              >
+                {category === 'podcasts' ? <PodcastIcon className="w-6 h-6 opacity-85" /> :
+                 category === 'youtube' ? <YoutubeIcon className="w-6 h-6 opacity-85" /> :
+                 category === 'radio' ? <RadioIcon className="w-6 h-6 opacity-85" /> :
+                 category === 'feeds' ? <RssIcon className="w-6 h-6 opacity-85" /> :
+                 <span className="font-bold text-base tracking-tight">{displayTitle.slice(0, 2).trim().toUpperCase()}</span>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Center Details: 2-line readable Title & Clean Unboxed Meta */}
+        <div className="min-w-0 flex-1 flex flex-col">
+          <h3 
+            className={`font-semibold text-[15px] sm:text-base leading-snug line-clamp-2 tracking-tight transition-colors ${
+              isDark ? 'text-neutral-100 group-hover:text-white' : 'text-neutral-900 group-hover:text-black'
+            }`} 
+            title={displayTitle}
+          >
+            {displayTitle}
+          </h3>
+          
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 min-w-0">
+            {item.language && (
+              <span className="inline-flex items-center gap-1 select-none shrink-0 font-medium" title={item.language.toUpperCase()}>
+                <span>{getFlagEmoji(item.language)}</span>
+                <span className="text-[11px] uppercase opacity-75">{item.language}</span>
+              </span>
+            )}
+            {item.language && <span aria-hidden="true" className="opacity-40">·</span>}
+            <span className={`font-semibold shrink-0 ${accentTheme.text}`}>
+              {categoryLabel}
+            </span>
+            {displaySubtitle && (
+              <>
+                <span aria-hidden="true" className="opacity-40">·</span>
+                <span className="truncate text-neutral-600 dark:text-neutral-300 font-medium" title={displaySubtitle}>
+                  {displaySubtitle}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Right Action Buttons */}
+        <div className="shrink-0 flex items-center gap-1.5 pt-0.5">
+          {category === 'podcasts' && onPreviewPodcast && (
             <button 
-              onClick={(e) => { 
-                e.preventDefault(); 
-                e.stopPropagation(); 
-                onEdit({ 
-                  ...item, 
-                  isPublic: true, 
-                  isRadio: item.type === 'radio' || item.isRadio,
-                  isPodcast: item.type === 'podcasts' || category === 'podcasts' || item.isPodcast,
-                  type: item.type || (category === 'podcasts' ? 'podcasts' : category === 'radio' ? 'radio' : category === 'youtube' ? 'youtube' : 'feeds')
-                }); 
+              type="button"
+              title={tr(settings.language, 'Preview episode', 'Folge vorhören')} 
+              disabled={isPreviewing} 
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onPreviewPodcast(item.url, displayTitle, currentImg);
               }} 
-              className="p-1 rounded-md hover:bg-white/20 text-white transition-colors" 
-              title={tr(settings.language, 'Edit', 'Bearbeiten')}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-950/40 transition-colors cursor-pointer"
             >
-              <Edit3 className="w-3 h-3" />
+              {isPreviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
             </button>
           )}
-          {onDeletePublic && (
+
+          {category === 'radio' && onPreviewRadio && (
             <button 
-              onClick={(e) => { 
-                e.preventDefault(); 
-                e.stopPropagation(); 
-                onDeletePublic(item.id); 
+              type="button"
+              title={tr(settings.language, 'Play radio', 'Radio abspielen')} 
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onPreviewRadio(item.url, displayTitle, currentImg);
               }} 
-              className="p-1 rounded-md bg-red-600 hover:bg-red-700 text-white transition-colors" 
-              title={tr(settings.language, "Delete", "Löschen")}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3 h-3" />
+              <Play className="w-4 h-4 fill-current" />
             </button>
+          )}
+
+          {isAlreadyAdded ? (
+            <>
+              {((matchingItem && onEditUser) || (isAdmin && onEdit)) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (isAdmin && !item.isUserCustom && onEdit) {
+                      onEdit({
+                        ...item,
+                        isPublic: true,
+                        isRadio: item.type === 'radio' || item.isRadio,
+                        isPodcast: item.type === 'podcasts' || category === 'podcasts' || item.isPodcast,
+                        type: item.type || (category === 'podcasts' ? 'podcasts' : category === 'radio' ? 'radio' : category === 'youtube' ? 'youtube' : 'feeds')
+                      });
+                    } else if (matchingItem && onEditUser) {
+                      onEditUser(item, matchingItem);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
+                  title={tr(settings.language, 'Edit', 'Bearbeiten')}
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+              )}
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (matchingItem) {
+                    onDeleteUserSource(matchingItem.id, category === 'radio');
+                  }
+                }}
+                className="group/btn inline-flex items-center justify-center w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-600 dark:hover:text-red-400 transition-all shrink-0 cursor-pointer"
+                title={tr(settings.language, "Remove / Unfollow", "Entfernen / Entfolgen")}
+              >
+                <Check className="w-4 h-4 group-hover/btn:hidden text-emerald-600 dark:text-emerald-400" />
+                <Trash2 className="w-4 h-4 hidden group-hover/btn:inline text-red-600 dark:text-red-400" />
+              </button>
+            </>
+          ) : (
+            <>
+              {isAdmin && onEdit && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onEdit({
+                      ...item,
+                      isPublic: true,
+                      isRadio: item.type === 'radio' || item.isRadio,
+                      isPodcast: item.type === 'podcasts' || category === 'podcasts' || item.isPodcast,
+                      type: item.type || (category === 'podcasts' ? 'podcasts' : category === 'radio' ? 'radio' : category === 'youtube' ? 'youtube' : 'feeds')
+                    });
+                  }}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
+                  title={tr(settings.language, 'Edit', 'Bearbeiten')}
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+              )}
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onAdd(item, currentImg);
+                }}
+                disabled={isAdding}
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-xl transition-all active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer ${accentTheme.button}`}
+                title={tr(settings.language, "Add / Follow", "Abonnieren")}
+              >
+                {isAdding ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                )}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Row: Rich Source Description or Clean Source Link Context */}
+      {(cleanDescription || urlContext) && (
+        <div className="mt-3 pt-2.5 border-t border-neutral-100 dark:border-white/[0.06] flex flex-col gap-1">
+          {cleanDescription ? (
+            <p className="text-xs sm:text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-2" title={cleanDescription}>
+              {cleanDescription}
+            </p>
+          ) : (
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate opacity-85" title={urlContext}>
+              {urlContext}
+            </p>
           )}
         </div>
       )}
-
-      {/* Larger Favicon (48x48px) */}
-      <div className="relative shrink-0">
-        <div className="w-12 h-12 rounded-xl border border-neutral-200/80 dark:border-neutral-750 bg-white dark:bg-neutral-800 flex items-center justify-center overflow-hidden shadow-2xs">
-          {currentImg ? (
-            <img 
-              loading="lazy" 
-              src={currentImg} 
-              alt="" 
-              className="w-full h-full object-cover" 
-              referrerPolicy="no-referrer"
-              onError={handleImageError}
-            />
-          ) : (
-            <div 
-              className={`w-full h-full flex flex-col items-center justify-center select-none transition-colors ${accentTheme.text} ${accentTheme.bgSubtle}`}
-            >
-              {category === 'podcasts' ? <PodcastIcon className="w-5 h-5 opacity-80" /> :
-               category === 'youtube' ? <YoutubeIcon className="w-5 h-5 opacity-80" /> :
-               category === 'radio' ? <RadioIcon className="w-5 h-5 opacity-80" /> :
-               category === 'feeds' ? <RssIcon className="w-5 h-5 opacity-80" /> :
-               <span className="font-bold text-sm tracking-tight">{displayTitle.slice(0, 2).trim().toUpperCase()}</span>}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Center Details: Title & Meta Line */}
-      <div className="min-w-0 flex-1 flex flex-col justify-center">
-        <h3 
-          className={`font-semibold text-xs sm:text-sm leading-snug line-clamp-1 tracking-tight transition-colors ${
-            isDark ? 'text-neutral-100 group-hover:text-white' : 'text-neutral-900 group-hover:text-black'
-          }`} 
-          title={displayTitle}
-        >
-          {displayTitle}
-        </h3>
-        
-        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 min-w-0">
-          {item.language && (
-            <span className="text-xs select-none shrink-0" title={item.language}>
-              {getFlagEmoji(item.language)}
-            </span>
-          )}
-          <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-md ${accentTheme.pill} shrink-0 truncate max-w-[85px]`}>
-            {categoryLabel}
-          </span>
-          {displaySubtitle && (
-            <span className="truncate opacity-80 shrink-1" title={displaySubtitle}>
-              {displaySubtitle}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Right Action Buttons */}
-      <div className="shrink-0 flex items-center gap-1.5">
-        {category === 'podcasts' && onPreviewPodcast && (
-          <button 
-            type="button"
-            title={tr(settings.language, 'Preview episode', 'Folge vorhören')} 
-            disabled={isPreviewing} 
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onPreviewPodcast(item.url, displayTitle, currentImg);
-            }} 
-            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-950/40 transition-colors"
-          >
-            {isPreviewing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-          </button>
-        )}
-
-        {category === 'radio' && onPreviewRadio && (
-          <button 
-            type="button"
-            title={tr(settings.language, 'Play radio', 'Radio abspielen')} 
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onPreviewRadio(item.url, displayTitle, currentImg);
-            }} 
-            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950/40 transition-colors"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-          </button>
-        )}
-
-        {isAlreadyAdded ? (
-          <button 
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (matchingItem) {
-                onDeleteUserSource(matchingItem.id, category === 'radio');
-              }
-            }}
-            className="group/btn inline-flex items-center justify-center w-8 h-8 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-600 dark:hover:text-red-400 transition-all shrink-0"
-            title={tr(settings.language, "Remove / Unfollow", "Entfernen / Entfolgen")}
-          >
-            <Check className="w-4 h-4 group-hover/btn:hidden text-emerald-600 dark:text-emerald-400" />
-            <Trash2 className="w-4 h-4 hidden group-hover/btn:inline text-red-600 dark:text-red-400" />
-          </button>
-        ) : (
-          <button 
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onAdd(item, currentImg);
-            }}
-            disabled={isAdding}
-            className={`inline-flex items-center justify-center w-8 h-8 rounded-xl transition-all active:scale-95 disabled:opacity-50 shrink-0 ${accentTheme.button}`}
-            title={tr(settings.language, "Add / Follow", "Abonnieren")}
-          >
-            {isAdding ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-            )}
-          </button>
-        )}
-      </div>
     </div>
   );
 };

@@ -10,7 +10,7 @@ import { FileText, Loader2, Bookmark, Star, LayoutDashboard, X, ArrowLeft, Headp
 import { motion, AnimatePresence } from 'motion/react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db, OperationType, handleFirestoreError } from '../../lib/firebase';
-import { getCanonicalOrigin, handleInternalLinkClick, isInternalBlogLink, getInternalBlogPath, normalizeLinks } from '../../lib/utils';
+import { getCanonicalOrigin, handleInternalLinkClick, isInternalBlogLink, getInternalBlogPath, normalizeLinks, getSourceTimestamp, normalizeSourceUrl, getSourceDocId } from '../../lib/utils';
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, updateDoc, getDoc, where, orderBy, getDocs, limit, addDoc } from 'firebase/firestore';
 import { FEED_CATEGORIES } from '../../lib/constants';
 import { exportToOPML, importFromOPML } from '../../lib/opml';
@@ -22,7 +22,8 @@ import {
   getCachedCategoryFeeds, 
   setCachedCategoryFeeds, 
   getCachedFeed, 
-  setCachedFeed 
+  setCachedFeed,
+  clearFeedCaches
 } from '../../lib/storage';
 
 interface Feed {
@@ -760,7 +761,7 @@ function FadeInImage({
 
 export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' | 'podcasts' | 'all' | 'radio' }) {
   const { settings, setViewMode, searchQuery, setShowTopAktuell, showHeader2 } = useSettings();
-  const { showConfirm } = useCustomModal();
+  const { showConfirm, showAlert } = useCustomModal();
   const { playingAudio, setPlayingAudio, playingVideo, setPlayingVideo, readingArticle, setReadingArticle } = useMedia();
   const location = useLocation();
   const navigate = useNavigate();
@@ -825,9 +826,9 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
   const [savedItemsDb, setSavedItemsDb] = useState<{ [key: string]: any }>({});
   const [readItemsDb, setReadItemsDb] = useState<{ [key: string]: boolean }>({});
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
-  const [showMidHistory, setShowMidHistory] = useState(false);
-  const [showOldHistory, setShowOldHistory] = useState(false);
-  const [showOlderHistory, setShowOlderHistory] = useState(false);
+  const [midHistoryOverride, setMidHistoryOverride] = useState<boolean | null>(null);
+  const [oldHistoryOverride, setOldHistoryOverride] = useState<boolean | null>(null);
+  const [olderHistoryOverride, setOlderHistoryOverride] = useState<boolean | null>(null);
 
   const [communityVotes, setCommunityVotes] = useState<Record<string, { votes: number, voters: Record<string, 'up' | 'down'> }>>({});
   const [showTrendingSection, setShowTrendingSection] = useState<boolean>(true);
@@ -836,22 +837,28 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
   const [inlinePlayingIds, setInlinePlayingIds] = useState<string[]>([]);
   const [userRadioStations, setUserRadioStations] = useState<any[]>([]);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [channelSortBy, setChannelSortBy] = useState<'newest' | 'abc'>('newest');
 
   const handleAddStarterFeed = async (starter: { title: string; url: string; category?: string; type?: string; imageUrl?: string; faviconUrl?: string }) => {
     const user = auth.currentUser;
     if (!user) return;
+    const normUrl = normalizeSourceUrl(starter.url);
+    if (!normUrl || feeds.some(f => normalizeSourceUrl(f.url) === normUrl)) {
+      return;
+    }
     try {
       setAddingFeedUrl(starter.url);
       const feedData: any = {
         title: starter.title,
-        url: starter.url,
+        url: starter.url.trim(),
         category: starter.category || 'Nachrichten',
         type: starter.type || (type === 'rss' ? 'feeds' : type),
         imageUrl: starter.imageUrl || null,
         faviconUrl: starter.faviconUrl || null,
+        addedAt: Date.now(),
         createdAt: new Date().toISOString()
       };
-      await addDoc(collection(db, 'users', user.uid, 'feeds'), feedData);
+      await setDoc(doc(db, 'users', user.uid, 'feeds', getSourceDocId(starter.url)), feedData, { merge: true });
     } catch (e) {
       console.error("Error adding starter feed:", e);
     } finally {
@@ -1226,9 +1233,9 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
   const publicSourcesRef = React.useRef(publicSources);
 
   const triggerManualSync = () => {
-    if (isFetchingRef.current || feeds.length === 0) return;
+    if (feeds.length === 0) return;
     
-    // Clear local storage cache for current feeds
+    // Clear local storage and IndexedDB cache for current feeds
     feeds.forEach(feed => {
       if (feed.url) {
         const cacheId = encodeURIComponent(feed.url).replace(/[.#$/\[\]]/g, '_').substring(0, 500);
@@ -1237,8 +1244,10 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
         } catch (e) {}
       }
     });
+    clearFeedCaches().catch(() => {});
     
     // Reset fetch blocks
+    isFetchingRef.current = false;
     lastFetchedUrlsRef.current = "";
     forceBypassRef.current = true;
     setFailedImages({});
@@ -1545,9 +1554,6 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
           if (loadedFeeds.length === 0) {
             setIsSyncing(false);
             setSyncProgress(100);
-            try {
-              sessionStorage.setItem(`rsser_session_synced_${type}`, 'true');
-            } catch (e) {}
           }
         }, (error) => {
           setLoadingFeeds(false);
@@ -1615,116 +1621,110 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
           setIsSyncing(false);
           setLoadingItems(false);
           setSyncProgress(100);
-          try {
-            sessionStorage.setItem(`rsser_session_synced_${type}`, 'true');
-          } catch (e) {}
         }
         isFetchingRef.current = false;
         return;
       }
       
-      // Prevent re-fetching if URLs haven't changed
-      if (lastFetchedUrlsRef.current === feedUrlsKey && feedItems.length > 0) {
-        return;
-      }
-      
-      const urlsChanged = lastFetchedUrlsRef.current !== feedUrlsKey;
-      
-      if (isFetchingRef.current) return;
-      isFetchingRef.current = true;
-      lastFetchedUrlsRef.current = feedUrlsKey;
-      
-      // 1. Instantly load cache in one synchronous swoop!
-      const initialCachedItems: RssItem[] = [];
-      const currentPublicSources = publicSourcesRef.current;
-      
-      feeds.forEach(feed => {
-        if (feed.url) {
-          const cacheId = encodeURIComponent(feed.url).replace(/[.#$/\[\]]/g, '_').substring(0, 500);
-          try {
-             const localKey = 'rss_v5_' + cacheId;
-             const localData = localStorage.getItem(localKey);
-             if (localData) {
-                const parsedLocal = JSON.parse(localData);
-                const responseData = parsedLocal.data;
-                if (responseData) {
-                  const pSource = currentPublicSources.find(p => p.url === feed.url || p.blogId === feed.id);
-                  const faviconUrl = pSource?.imageUrl || pSource?.authorAvatar || feed.imageUrl || getFavicon(feed.url) || getFavicon(responseData.link || '');
-                  
-                  const items = (responseData.items || [])
-                     .filter((item: any) => item && item.title && typeof item.title === 'string' && item.title.trim() !== '' && item.title.trim().toLowerCase() !== 'ohne titel')
-                     .map((item: any) => {
-                        const isYoutubeItem = item.link?.includes('youtube.com') || item.link?.includes('youtu.be');
-                        let ytThumbnail = null;
-                        if (isYoutubeItem) {
-                            const videoId = getOutputVideoId(item.link);
-                            if (videoId) ytThumbnail = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-                        }
-                        let parsedImageUrl = item.imageUrl || item.image?.url;
-                        if (isYoutubeItem && ytThumbnail && !parsedImageUrl) parsedImageUrl = ytThumbnail;
-                        if (!parsedImageUrl && !isYoutubeItem && !feed.isPodcast) {
-                            const htmlContent = item.content || item['content:encoded'] || item.contentEncoded || item.description || item.summary || '';
-                            parsedImageUrl = extractHtmlImage(htmlContent);
-                        }
-
-                        return {
-                            id: item.guid || item.link || Math.random().toString(),
-                            title: item.title,
-                            link: item.link,
-                            pubDate: item.pubDate,
-                            contentSnippet: item.contentSnippet,
-                            feedTitle: feed.title || responseData.title || feed.url,
-                            feedId: feed.id,
-                            feedUrl: feed.url,
-                            feedImageUrl: feed.imageUrl && feed.imageUrl.startsWith('http://') ? feed.imageUrl.replace('http://', 'https://') : feed.imageUrl,
-                            timestamp: (!isNaN(new Date(item.pubDate).getTime())) ? new Date(item.pubDate).getTime() : Date.now(),
-                            imageUrl: parsedImageUrl ? (parsedImageUrl.startsWith('http://') ? parsedImageUrl.replace('http://', 'https://') : parsedImageUrl) : null,
-                            faviconUrl: faviconUrl && faviconUrl.startsWith('http://') ? faviconUrl.replace('http://', 'https://') : faviconUrl,
-                            category: feed.category || FEED_CATEGORIES[0],
-                            enclosure: item.enclosure
-                        };
-                     });
-                  initialCachedItems.push(...items);
-                }
-             }
-          } catch(e) {}
-        }
-      });
-
-      // ONLY show fullscreen syncing indicator if we haven't synced in this session, and are not in an on-the-fly background sync mode
       let alreadySyncedInSession = false;
       try {
         alreadySyncedInSession = sessionStorage.getItem(`rsser_session_synced_${type}`) === 'true';
       } catch (e) {}
 
+      const isForced = forceBypassRef.current;
+
+      // Prevent redundant re-fetching ONLY if we already synced in this session and URLs haven't changed
+      if (!isForced && alreadySyncedInSession && lastFetchedUrlsRef.current === feedUrlsKey && feedItems.length > 0) {
+        return;
+      }
+      
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
+      lastFetchedUrlsRef.current = feedUrlsKey;
+      forceBypassRef.current = false;
+      
+      // 1. Instantly load cache in one synchronous swoop (unless manual force sync was triggered)
+      const initialCachedItems: RssItem[] = [];
+      const currentPublicSources = publicSourcesRef.current;
+      
+      if (!isForced) {
+        feeds.forEach(feed => {
+          if (feed.url) {
+            const cacheId = encodeURIComponent(feed.url).replace(/[.#$/\[\]]/g, '_').substring(0, 500);
+            try {
+               const localKey = 'rss_v5_' + cacheId;
+               const localData = localStorage.getItem(localKey);
+               if (localData) {
+                  const parsedLocal = JSON.parse(localData);
+                  const responseData = parsedLocal.data;
+                  if (responseData) {
+                    const pSource = currentPublicSources.find(p => p.url === feed.url || p.blogId === feed.id);
+                    const faviconUrl = pSource?.imageUrl || pSource?.authorAvatar || feed.imageUrl || getFavicon(feed.url) || getFavicon(responseData.link || '');
+                    
+                    const items = (responseData.items || [])
+                       .filter((item: any) => item && item.title && typeof item.title === 'string' && item.title.trim() !== '' && item.title.trim().toLowerCase() !== 'ohne titel')
+                       .map((item: any) => {
+                          const isYoutubeItem = item.link?.includes('youtube.com') || item.link?.includes('youtu.be');
+                          let ytThumbnail = null;
+                          if (isYoutubeItem) {
+                              const videoId = getOutputVideoId(item.link);
+                              if (videoId) ytThumbnail = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+                          }
+                          let parsedImageUrl = item.imageUrl || item.image?.url;
+                          if (isYoutubeItem && ytThumbnail && !parsedImageUrl) parsedImageUrl = ytThumbnail;
+                          if (!parsedImageUrl && !isYoutubeItem && !feed.isPodcast) {
+                              const htmlContent = item.content || item['content:encoded'] || item.contentEncoded || item.description || item.summary || '';
+                              parsedImageUrl = extractHtmlImage(htmlContent);
+                          }
+
+                          return {
+                              id: item.guid || item.link || Math.random().toString(),
+                              title: item.title,
+                              link: item.link,
+                              pubDate: item.pubDate,
+                              contentSnippet: item.contentSnippet,
+                              feedTitle: feed.title || responseData.title || feed.url,
+                              feedId: feed.id,
+                              feedUrl: feed.url,
+                              feedImageUrl: feed.imageUrl && feed.imageUrl.startsWith('http://') ? feed.imageUrl.replace('http://', 'https://') : feed.imageUrl,
+                              timestamp: (!isNaN(new Date(item.pubDate).getTime())) ? new Date(item.pubDate).getTime() : Date.now(),
+                              imageUrl: parsedImageUrl ? (parsedImageUrl.startsWith('http://') ? parsedImageUrl.replace('http://', 'https://') : parsedImageUrl) : null,
+                              faviconUrl: faviconUrl && faviconUrl.startsWith('http://') ? faviconUrl.replace('http://', 'https://') : faviconUrl,
+                              category: feed.category || FEED_CATEGORIES[0],
+                              enclosure: item.enclosure
+                          };
+                       });
+                    initialCachedItems.push(...items);
+                  }
+               }
+            } catch(e) {}
+          }
+        });
+      }
+
       const isOnyTheFlyMode = type === 'podcasts' || type === 'youtube' || type === 'radio';
 
       setLoadingItems(true);
-      if (!alreadySyncedInSession && !isOnyTheFlyMode) {
+      if ((!alreadySyncedInSession || isForced) && !isOnyTheFlyMode) {
          setIsSyncing(true);
          setSyncProgress(0);
       } else {
          setIsSyncing(false);
       }
 
-      if (!isCancelled) {
-        if (initialCachedItems.length > 0) {
-           const seen = new Set<string>();
-           const uniqueItems = initialCachedItems.filter(item => {
-             const key = item.id || item.link;
-             if (key && !seen.has(key)) {
-               seen.add(key);
-               return true;
-             }
-             return false;
-           }).sort((a, b) => b.timestamp - a.timestamp);
-           setFeedItems(uniqueItems);
-        } else {
-           // Only clear if empty
-           if (feedItems.length === 0) {
-              setFeedItems([]);
-           }
-        }
+      if (!isCancelled && initialCachedItems.length > 0) {
+        setFeedItems(prev => {
+          const merged = [...initialCachedItems, ...prev];
+          const seen = new Set<string>();
+          return merged.filter(item => {
+            const key = item.id || item.link;
+            if (key && !seen.has(key)) {
+              seen.add(key);
+              return true;
+            }
+            return false;
+          }).sort((a, b) => b.timestamp - a.timestamp);
+        });
       }
       
       // Use a buffer to batch updates to feedItems to prevent excessive re-renders
@@ -1752,10 +1752,6 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
             return false;
           }).sort((a, b) => b.timestamp - a.timestamp);
           
-          if (deduped.length >= 10) {
-            setIsSyncing(false);
-          }
-          
           return deduped;
         });
       };
@@ -1765,50 +1761,48 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
         flushTimeout = setTimeout(() => {
           flushTimeout = null;
           flushBuffer();
-        }, 120); // Flush every 120ms for much snappier updates
+        }, 120);
       };
 
       let activeCount = feeds.length;
       let finishedCount = 0;
       
-      // Concurrency limit for background fetching (increased for faster startup)
-      const CONCURRENCY_LIMIT = 24;
+      // Throttled worker pool prevents browser HTTP socket exhaustion and premature AbortError storms
+      const CONCURRENCY_LIMIT = 10;
+      const CACHE_TTL_MS = alreadySyncedInSession ? 5 * 60 * 1000 : 2 * 60 * 1000;
       const feedsToProcess = [...feeds];
-      let running = 0;
       let index = 0;
 
       const processNext = async () => {
         if (isCancelled || index >= feedsToProcess.length) return;
         
         const feed = feedsToProcess[index++];
-        running++;
 
         try {
-          if (!feed.url) {
-             // Skip
-          } else {
-             // External RSS
+          if (feed.url) {
              const cacheId = encodeURIComponent(feed.url).replace(/[.#$/\[\]]/g, '_').substring(0, 500);
                 let data = null;
                 let isStale = true;
                 
-                try {
-                   const localKey = 'rss_v5_' + cacheId;
-                   const localData = localStorage.getItem(localKey);
-                   if (localData) {
-                      const parsedLocal = JSON.parse(localData);
-                      data = parsedLocal.data;
-                      if (Date.now() - parsedLocal.updatedAt < 30 * 60 * 1000) {
+                if (!isForced) {
+                  try {
+                     const localKey = 'rss_v5_' + cacheId;
+                     const localData = localStorage.getItem(localKey);
+                     if (localData) {
+                        const parsedLocal = JSON.parse(localData);
+                        data = parsedLocal.data;
+                        if (parsedLocal.updatedAt && (Date.now() - parsedLocal.updatedAt < CACHE_TTL_MS)) {
+                            isStale = false;
+                        }
+                     } else {
+                        const idbCached = await getCachedFeed(feed.url, CACHE_TTL_MS);
+                        if (idbCached) {
+                          data = idbCached;
                           isStale = false;
-                      }
-                   } else {
-                      const idbCached = await getCachedFeed(feed.url, 30 * 60 * 1000);
-                      if (idbCached) {
-                        data = idbCached;
-                        isStale = false;
-                      }
-                   }
-                } catch(e) {}
+                        }
+                     }
+                  } catch(e) {}
+                }
                 
                 const processData = (responseData: any, fetchedFresh: boolean) => {
                    if (!responseData || isCancelled) return;
@@ -1922,7 +1916,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
 
                 const fetchPromise = async () => {
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 15000);
+                    const timeoutId = setTimeout(() => controller.abort(), 20000);
                     try {
                         const res = await fetch('/api/rss', {
                           method: 'POST',
@@ -1931,8 +1925,8 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                           body: JSON.stringify({ 
                             url: feed.url, 
                             maxDays: (type === 'youtube') ? 21 : type === 'podcasts' ? 30 : 5,
-                            force: forceBypassRef.current,
-                            bypassCache: forceBypassRef.current
+                            force: isForced,
+                            bypassCache: isForced
                           })
                         });
                         clearTimeout(timeoutId);
@@ -1952,20 +1946,14 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                     }
                 };
 
+                // Always await inside the worker pool so concurrency limits and sync progress remain accurate
                 if (!data || isStale) {
-                    if (data) {
-                        // Data loaded from cache instantly. Fetch update in background without blocking!
-                        fetchPromise();
-                    } else {
-                        // No cache available. We MUST await to populate the UI and respect concurrency limits.
-                        await fetchPromise();
-                    }
+                    await fetchPromise();
                 }
              }
         } catch (err) {
           console.error("Error fetching feed", feed.url, err);
         } finally {
-          running--;
           activeCount--;
           finishedCount++;
           if (!isCancelled && feeds.length > 0) {
@@ -1978,7 +1966,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
              setLoadingItems(false);
              setIsSyncing(false);
              
-             // Set session synced flag so we don't show the fullscreen overlay again on tab switch
+             // Set session synced flag only after actual feeds finish syncing
              try {
                sessionStorage.setItem(`rsser_session_synced_${type}`, 'true');
              } catch (e) {}
@@ -1992,7 +1980,6 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                 metadataUpdateBufferRef.current = {};
              }
           } else {
-             // Keep the loop going
              processNext();
           }
         }
@@ -2002,8 +1989,6 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
       for (let i = 0; i < Math.min(CONCURRENCY_LIMIT, feedsToProcess.length); i++) {
         processNext();
       }
-      // Reset force bypass once initial fetch request batch is dispatched
-      forceBypassRef.current = false;
     };
 
     fetchAllFeedItems();
@@ -2057,19 +2042,45 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
     
     const text = await file.text();
     const importedFeeds = await importFromOPML(text);
-    
-    for (const feed of importedFeeds) {
-      // Check if it already exists to avoid duplicates
-      const exists = feeds.some(f => f.url === feed.url);
-      if (!exists) {
-         const feedsRef = collection(db, 'users', auth.currentUser.uid, 'feeds');
-         await addDoc(feedsRef, {
-           title: feed.title,
-           url: feed.url,
-           category: feed.category
-         });
+
+    const feedsRef = collection(db, 'users', auth.currentUser.uid, 'feeds');
+    const seenUrls = new Set<string>(feeds.map(f => normalizeSourceUrl(f.url)).filter(Boolean));
+    try {
+      const existingSnap = await getDocs(feedsRef);
+      existingSnap.docs.forEach(d => {
+        const norm = normalizeSourceUrl(d.data().url);
+        if (norm) seenUrls.add(norm);
+      });
+    } catch (_) {}
+
+    let addedCount = 0;
+    let skippedCount = 0;
+    const importBaseTime = Date.now();
+    for (let idx = 0; idx < importedFeeds.length; idx++) {
+      const feed = importedFeeds[idx];
+      const normUrl = normalizeSourceUrl(feed.url);
+      if (!normUrl || seenUrls.has(normUrl)) {
+        skippedCount++;
+        continue;
       }
+      seenUrls.add(normUrl);
+      await setDoc(doc(feedsRef, getSourceDocId(feed.url)), {
+        title: feed.title,
+        url: feed.url.trim(),
+        category: feed.category,
+        type: 'feeds',
+        addedAt: importBaseTime + idx
+      }, { merge: true });
+      addedCount++;
     }
+
+    e.target.value = '';
+    await showAlert(
+      tr(settings.language, 'OPML import complete: {added} new feeds added, {skipped} duplicates skipped.', 'OPML-Import abgeschlossen: {added} neue Feeds hinzugefügt, {skipped} Duplikate übersprungen.')
+        .replace('{added}', String(addedCount))
+        .replace('{skipped}', String(skippedCount)),
+      tr(settings.language, 'OPML Import', 'OPML-Import')
+    );
   };
 
   const toggleSaved = async (e: React.MouseEvent, item: RssItem, type: 'isStarred' | 'isReadLater') => {
@@ -2112,7 +2123,8 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
         const userCollRef = collection(db, 'users', auth.currentUser.uid, collectionName);
         const q = query(userCollRef);
         const snapshot = await getDocs(q);
-        const existingDoc = snapshot.docs.find(d => d.data().url === feed.url);
+        const targetNormUrl = normalizeSourceUrl(feed.url);
+        const existingDoc = snapshot.docs.find(d => targetNormUrl && normalizeSourceUrl(d.data().url) === targetNormUrl);
         
         if (existingDoc) {
           const ref = doc(db, 'users', auth.currentUser.uid, collectionName, existingDoc.id);
@@ -2120,13 +2132,19 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
         } else {
           const newFeedDoc = {
             title: feed.title || '',
-            url: feed.url || '',
+            url: (feed.url || '').trim(),
             category: feed.category || '',
             imageUrl: feed.imageUrl || feed.faviconUrl || '',
             isPodcast: feed.isPodcast || feed.type === 'podcasts' || false,
+            addedAt: Date.now(),
             [field]: true
           };
-          await addDoc(userCollRef, newFeedDoc);
+          const targetId = feed.url ? getSourceDocId(feed.url) : undefined;
+          if (targetId) {
+            await setDoc(doc(userCollRef, targetId), newFeedDoc, { merge: true });
+          } else {
+            await addDoc(userCollRef, newFeedDoc);
+          }
         }
       }
     } catch (err) {
@@ -2316,16 +2334,17 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
         today.push(item);
       } else if (age < threeDays) {
         mid.push(item);
-      } else if (age < fiveDays) {
-        old.push(item);
-      } else if (isSaved) {
-        // Keep forever if saved
+      } else {
         old.push(item);
       }
     });
 
     return { recentItems: today, midItems: mid, olderItems: old };
   }, [feedItems, selectedCategory, savedItemsDb, selectedChannelId, type, searchQuery, publicSources]);
+
+  const isMidExpanded = midHistoryOverride !== null ? midHistoryOverride : (recentItems.length === 0 && midItems.length > 0);
+  const isOldExpanded = oldHistoryOverride !== null ? oldHistoryOverride : (recentItems.length === 0 && midItems.length === 0 && olderItems.length > 0);
+  const isOlderExpanded = olderHistoryOverride !== null ? olderHistoryOverride : (recentItems.length === 0 && midItems.length === 0 && olderItems.length > 0);
 
   const trendingItems = useMemo(() => {
     const all = [...recentItems, ...midItems, ...olderItems];
@@ -2380,9 +2399,12 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
     return () => clearInterval(interval);
   }, [stableTrendingItems.length, slideshowIndex]);
 
-  // Reset slideshow index on type, channel or category changes to prevent fast transition glitching
+  // Reset slideshow index and manual history overrides on type, channel or category changes
   useEffect(() => {
     setSlideshowIndex(0);
+    setMidHistoryOverride(null);
+    setOldHistoryOverride(null);
+    setOlderHistoryOverride(null);
   }, [type, selectedChannelId, selectedCategory]);
 
   // Handle bounds checks if active items change
@@ -4486,20 +4508,57 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                 if (selectedCategory === "Favoriten") return !!feed.isStarred;
                 if (selectedCategory === "Später hören" || selectedCategory === "Später sehen" || selectedCategory === "Später lesen") return !!feed.isReadLater;
                 return feed.category === selectedCategory;
-              }).filter(feed => !searchQuery || feed.title?.toLowerCase().includes(searchQuery.toLowerCase()));
+              }).filter(feed => !searchQuery || feed.title?.toLowerCase().includes(searchQuery.toLowerCase()))
+              .sort((a, b) => {
+                if (channelSortBy === 'newest') {
+                  const diff = getSourceTimestamp(b) - getSourceTimestamp(a);
+                  if (diff !== 0) return diff;
+                }
+                return (a.title || '').localeCompare(b.title || '');
+              });
 
               return (
                 <div className="space-y-12">
                   {/* Channels block */}
                   {filteredFeeds.length > 0 && (
                     <div className="space-y-6">
-                      {selectedCategory !== "Alle" && (
-                        <h3 className={`text-xl font-bold font-heading ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                          {type === 'podcasts' ? tr(settings.language, 'Podcast Channels', 'Podcast-Kanäle') :
-                           tr(settings.language, 'YouTube Channels', 'YouTube-Kanäle')}
-                          {` (${filteredFeeds.length})`}
-                        </h3>
-                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        {selectedCategory !== "Alle" ? (
+                          <h3 className={`text-xl font-bold font-heading ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                            {type === 'podcasts' ? tr(settings.language, 'Podcast Channels', 'Podcast-Kanäle') :
+                             tr(settings.language, 'YouTube Channels', 'YouTube-Kanäle')}
+                            {` (${filteredFeeds.length})`}
+                          </h3>
+                        ) : <div />}
+                        <div
+                          className={`flex items-center rounded-lg p-0.5 border ${
+                            isDark ? 'bg-neutral-900 border-white/10' : 'bg-slate-100 border-slate-200'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setChannelSortBy('newest')}
+                            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                              channelSortBy === 'newest'
+                                ? isDark ? 'bg-neutral-800 text-white shadow-xs' : 'bg-white text-slate-900 shadow-2xs'
+                                : isDark ? 'text-neutral-400 hover:text-neutral-200' : 'text-slate-500 hover:text-slate-900'
+                            }`}
+                          >
+                            {tr(settings.language, 'Newest', 'Neueste')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setChannelSortBy('abc')}
+                            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                              channelSortBy === 'abc'
+                                ? isDark ? 'bg-neutral-800 text-white shadow-xs' : 'bg-white text-slate-900 shadow-2xs'
+                                : isDark ? 'text-neutral-400 hover:text-neutral-200' : 'text-slate-500 hover:text-slate-900'
+                            }`}
+                          >
+                            A-Z
+                          </button>
+                        </div>
+                      </div>
                       
                       <div className={`grid ${type === 'podcasts' ? 'grid-cols-[repeat(auto-fill,minmax(210px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(240px,1fr))]'} gap-6`}>
                         {filteredFeeds.map((feed, index) => {
@@ -4660,7 +4719,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                         {midItems.length > 0 && (
                           <div className="space-y-6">
                             <button 
-                              onClick={() => setShowMidHistory(!showMidHistory)}
+                              onClick={() => setMidHistoryOverride(!isMidExpanded)}
                               className="w-full flex items-center gap-4 group"
                             >
                               <div className="h-px flex-1 bg-gray-200 dark:bg-white/10" />
@@ -4671,7 +4730,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                             </button>
 
                             <AnimatePresence>
-                              {showMidHistory && (
+                              {isMidExpanded && (
                                 <motion.div
                                   initial={{ opacity: 0, height: 0 }}
                                   animate={{ opacity: 1, height: "auto" }}
@@ -4697,7 +4756,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                         {olderItems.length > 0 && (
                           <div className="space-y-6">
                             <button 
-                              onClick={() => setShowOlderHistory(!showOlderHistory)}
+                              onClick={() => setOlderHistoryOverride(!isOlderExpanded)}
                               className="w-full flex items-center gap-4 group"
                             >
                               <div className="h-px flex-1 bg-gray-200 dark:bg-white/10" />
@@ -4708,7 +4767,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                             </button>
 
                             <AnimatePresence>
-                              {showOlderHistory && (
+                              {isOlderExpanded && (
                                 <motion.div
                                   initial={{ opacity: 0, height: 0 }}
                                   animate={{ opacity: 1, height: "auto" }}
@@ -4859,7 +4918,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
               {midItems.length > 0 && (
                 <div className="space-y-6">
                   <button 
-                    onClick={() => setShowMidHistory(!showMidHistory)}
+                    onClick={() => setMidHistoryOverride(!isMidExpanded)}
                     className="w-full flex items-center gap-4 group"
                   >
                     <div className="h-px flex-1 bg-gray-200 dark:bg-white/10" />
@@ -4870,7 +4929,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                   </button>
 
                   <AnimatePresence>
-                    {showMidHistory && (
+                    {isMidExpanded && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
@@ -4893,11 +4952,11 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                 </div>
               )}
 
-              {/* Older than 3 days (up to 5 days) */}
+              {/* Older than 3 days */}
               {olderItems.length > 0 && (
                 <div className="space-y-6">
                   <button 
-                    onClick={() => setShowOldHistory(!showOldHistory)}
+                    onClick={() => setOldHistoryOverride(!isOldExpanded)}
                     className="w-full flex items-center gap-4 group"
                   >
                     <div className="h-px flex-1 bg-gray-200 dark:bg-white/10" />
@@ -4908,7 +4967,7 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
                   </button>
 
                   <AnimatePresence>
-                    {showOldHistory && (
+                    {isOldExpanded && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
