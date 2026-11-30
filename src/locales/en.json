@@ -190,5 +190,14 @@
   "auth-error-invalid-email": "The email address is invalid.",
   "auth-error-too-many-requests": "Too many attempts. Please wait a moment.",
   "auth-error-default": "Error sending email.",
-  "auth-error-referer-blocked": "Requests from this domain are blocked. Please authorize 'rsser.syn-labs.app' in the Google Cloud API key restrictions and Firebase authorized domains settings."
+  "auth-error-referer-blocked": "Requests from this domain are blocked. Please authorize 'rsser.syn-labs.app' in the Google Cloud API key restrictions and Firebase authorized domains settings.",
+  "donate": "Donate",
+  "send-a-message": "Send a Message",
+  "placeholder-message": "Write us a message, feedback, or feature request...",
+  "donate-modal-title": "SUPPORT RSSER",
+  "donate-modal-headline": "100% Free, Independent & Open-Hearted",
+  "donate-modal-p1": "RSSer has no paywalls, no subscriptions, no ads, and no tracking. Every feature — from unlimited RSS feeds to podcasts, live radio, and YouTube channels — is completely free to use.",
+  "donate-modal-p2": "If RSSer saves you time or brings joy to your daily reading, a completely voluntary coffee or tip helps cover server costs and fuel ongoing development and future updates.",
+  "donate-modal-thanks": "Thank you for reading with RSSer.",
+  "donate-modal-back": "Back to RSSer"
 }

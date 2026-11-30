@@ -1908,6 +1908,23 @@ async function startServer() {
       return jsonStr;
     };
 
+    // Immediately short-circuit permanently retired rsser.news URLs without network requests or error logs
+    try {
+      const parsedHost = new URL(url).hostname.toLowerCase();
+      if (parsedHost === 'rsser.news' || parsedHost === 'www.rsser.news') {
+        return {
+          title: 'RSSer',
+          feedUrl: url,
+          url,
+          description: 'Diese Quelle ist nicht mehr aktiv.',
+          items: [],
+          image: { url: '/RSSerLogo.png' }
+        };
+      }
+    } catch {
+      // ignore invalid URL here; handled below
+    }
+
     const cacheKey = `${url}-${maxDays}`;
     const cacheId = Buffer.from(url).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 50);
     
@@ -2111,6 +2128,13 @@ async function startServer() {
       console.log(`[RSS Redirect] Mapping legacy/broken feed URL ${finalUrl} to ${urlRedirects[finalUrl]}`);
       finalUrl = urlRedirects[finalUrl];
     }
+
+    // Rewrite retired 20min beta partner-feeds subdomain to live production host
+    if (/^https?:\/\/partner-feeds\.beta\.20min\.ch\b/i.test(finalUrl)) {
+      const migratedUrl = finalUrl.replace(/^(https?:\/\/)partner-feeds\.beta\.20min\.ch\b/i, '$1partner-feeds.20min.ch');
+      console.log(`[RSS Redirect] Mapping retired 20min beta host ${finalUrl} to ${migratedUrl}`);
+      finalUrl = migratedUrl;
+    }
     
     let isYouTubeUrl = finalUrl.includes("youtube.com") || finalUrl.includes("youtu.be");
     
@@ -2152,7 +2176,7 @@ async function startServer() {
                    const qParam = finalUrl.includes('@') ? `%40${encodeURIComponent(match[1])}` : encodeURIComponent(match[1]);
                    const searchRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${qParam}&key=${apiKey}`, {
                      headers: { 
-                    'Referer': 'https://rsser.news/',
+                    'Referer': 'https://rsser.syn-labs.app/',
                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36'
                   }
                    });
@@ -2201,7 +2225,7 @@ async function startServer() {
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
           'Feedfetcher-Google; (+http://www.google.com/feedfetcher.html)',
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          'Mozilla/5.0 (compatible; RSSerNews/1.0; +https://rsser.news; FeedFetcher)'
+          'Mozilla/5.0 (compatible; RSSerNews/1.0; +https://rsser.syn-labs.app; FeedFetcher)'
         ];
 
         let lastErr: any = null;
@@ -2265,20 +2289,31 @@ async function startServer() {
           }
         }
 
-        // If direct fetch threw connection refused or 404, skip node https module and jump directly to proxies
+        // If direct fetch threw connection refused, DNS not found, or 404, skip node https module
         const lastMsg = lastErr?.message || '';
-        const shouldTryHttpsModule = !lastMsg.includes('404') && !lastMsg.includes('ECONNREFUSED') && !lastMsg.includes('ENOTFOUND');
+        const lastCauseCode = lastErr?.cause?.code || '';
+        const isDnsNotFound =
+          lastMsg.includes('ENOTFOUND') ||
+          lastCauseCode === 'ENOTFOUND' ||
+          (lastErr?.cause?.message || '').includes('ENOTFOUND');
+        const shouldTryHttpsModule =
+          !lastMsg.includes('404') &&
+          !lastMsg.includes('ECONNREFUSED') &&
+          !isDnsNotFound;
 
         if (shouldTryHttpsModule) {
           try {
             return await fetchWithHttpsModule(urlToFetch);
           } catch (fallbackErr: any) {
-            // fall through to proxies
+            lastErr = fallbackErr;
           }
         }
 
-        // Try resilient proxies to bypass bot-detection / CDN blocks!
-        return await tryProxies(urlToFetch);
+        const errToThrow: any = lastErr || new Error(`Direct fetch failed for ${urlToFetch}`);
+        if (isDnsNotFound) {
+          errToThrow.isDnsNotFound = true;
+        }
+        throw errToThrow;
       };
 
       const tryProxies = async (urlToFetch: string): Promise<string> => {
@@ -2381,37 +2416,44 @@ async function startServer() {
         fetchSuccess = true;
       } catch (err: any) {
         lastErrorMsg = err.message;
-        // 2. If direct fetch fails, try proxies
-        try {
-          fetchedContent = await tryProxies(attemptUrl);
-          fetchSuccess = true;
-        } catch (proxyErr: any) {
-          lastErrorMsg = proxyErr.message;
-          // 3. Fallback: try appending "/feed" or "/feed/" to see if we can rescue
+        const isDnsFailure =
+          err?.isDnsNotFound ||
+          lastErrorMsg.includes('ENOTFOUND') ||
+          err?.cause?.code === 'ENOTFOUND';
+
+        // 2. If direct fetch fails (and host actually resolves in DNS), try proxies once
+        if (!isDnsFailure) {
           try {
-            const urlObj = new URL(attemptUrl);
-            if (!urlObj.pathname.endsWith('/feed') && !urlObj.pathname.endsWith('/feed/') && !urlObj.pathname.endsWith('/rss')) {
-              const fallbackUrl = attemptUrl.endsWith('/') ? `${attemptUrl}feed/` : `${attemptUrl}/feed/`;
-              try {
-                fetchedContent = await tryFetchUrl(fallbackUrl);
-                attemptUrl = fallbackUrl;
-                finalUrl = fallbackUrl;
-                fetchSuccess = true;
-              } catch (fErr: any) {
-                fetchedContent = await tryProxies(fallbackUrl);
-                attemptUrl = fallbackUrl;
-                finalUrl = fallbackUrl;
-                fetchSuccess = true;
+            fetchedContent = await tryProxies(attemptUrl);
+            fetchSuccess = true;
+          } catch (proxyErr: any) {
+            lastErrorMsg = proxyErr.message;
+            // 3. Fallback: try appending "/feed/" to see if we can rescue
+            try {
+              const urlObj = new URL(attemptUrl);
+              if (!urlObj.pathname.endsWith('/feed') && !urlObj.pathname.endsWith('/feed/') && !urlObj.pathname.endsWith('/rss')) {
+                const fallbackUrl = attemptUrl.endsWith('/') ? `${attemptUrl}feed/` : `${attemptUrl}/feed/`;
+                try {
+                  fetchedContent = await tryFetchUrl(fallbackUrl);
+                  attemptUrl = fallbackUrl;
+                  finalUrl = fallbackUrl;
+                  fetchSuccess = true;
+                } catch (fErr: any) {
+                  fetchedContent = await tryProxies(fallbackUrl);
+                  attemptUrl = fallbackUrl;
+                  finalUrl = fallbackUrl;
+                  fetchSuccess = true;
+                }
               }
+            } catch (fallbackErr: any) {
+              // Keep original error
             }
-          } catch (fallbackErr: any) {
-            // Keep original error
           }
         }
       }
 
       if (!fetchSuccess) {
-        console.error(`RSS Fetch Critical Failure for ${finalUrl}: ${lastErrorMsg}`);
+        console.log(`[RSS Fetch] Could not fetch ${finalUrl}: ${lastErrorMsg}`);
         throw new Error(`All fetch methods failed for ${finalUrl} (Last error: ${lastErrorMsg})`);
       }
 
@@ -2848,7 +2890,7 @@ async function startServer() {
 
       return processedData;
     } catch (error: any) {
-      console.warn(`[RSS Fallback] Fetch/Parse failed for URL ${url}. Searching cache fallback... Error: ${error.message}`);
+      console.log(`[RSS Fallback] Fetch/Parse unavailable for URL ${url}. Checking cache fallback (${error.message})`);
       
       // 1. Try Memory cache first
       if (cached) {
@@ -2894,7 +2936,7 @@ async function startServer() {
       }
 
       // 3. Fallback: return a clean placeholder feed structure so the app doesn't break
-      console.error(`[RSS Fallback] No cached data available for unreachable URL: ${url}. Returning empty fallback feed.`);
+      console.log(`[RSS Fallback] No cached data available for unreachable URL: ${url}. Returning empty fallback feed.`);
       const domain = url.replace(/^https?:\/\//, '').split('/')[0] || "Feed";
       const fallbackFeed = {
         title: domain,
@@ -2902,7 +2944,7 @@ async function startServer() {
         url: url,
         description: "Dieses Feed ist vorübergehend nicht erreichbar oder offline.",
         items: [],
-        image: { url: "https://rsser.news/RSSerLogo.png" }
+        image: { url: "/RSSerLogo.png" }
       };
       return fallbackFeed;
     }
@@ -2957,8 +2999,17 @@ async function startServer() {
     
     const maxDays = req.body.maxDays || 30;
     
-    // Register feed as active so our background crawler keeps it perfectly hot
-    activeFeedsToCrawler.set(url, { url, maxDays, lastRequested: Date.now() });
+    // Register feed as active so our background crawler keeps it perfectly hot (skip retired rsser.news)
+    let isRetiredHost = false;
+    try {
+      const h = new URL(url).hostname.toLowerCase();
+      isRetiredHost = h === 'rsser.news' || h === 'www.rsser.news';
+    } catch {
+      // ignore
+    }
+    if (!isRetiredHost) {
+      activeFeedsToCrawler.set(url, { url, maxDays, lastRequested: Date.now() });
+    }
 
     try {
       const data = await parseFeedWithLogic(url, maxDays, shouldBypass);
@@ -3523,6 +3574,27 @@ function getMailTransporter() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on http://localhost:${PORT}`);
+
+      // Fire-and-forget cold-start wake telemetry for Syn-Labs TV Dashboard
+      try {
+        const monitorUrl = (
+          process.env.MONITOR_URL ||
+          process.env.VITE_MONITOR_URL ||
+          "https://ais-pre-f2nkxh4jwzzwsvw3iinwko-159566478505.europe-west3.run.app"
+        )
+          .trim()
+          .replace(/\/+$/, "");
+
+        if (monitorUrl) {
+          fetch(`${monitorUrl}/api/report`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: "rsser", event: "wake" }),
+          }).catch(() => {});
+        }
+      } catch {
+        // Ignore telemetry errors silently
+      }
 
       // Defer background cleanup and crawler so container startup TCP probes succeed instantly
       setTimeout(() => {

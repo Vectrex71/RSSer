@@ -77,14 +77,11 @@ export function ContactModal({ isOpen, onClose, type }: ContactModalProps) {
   };
 
   const getTitle = () => {
-    return type === 'support' ? (t('support') || 'Support') : (t('wishes') || 'Wünsche');
+    return t('send-a-message') || 'Nachricht senden';
   };
 
   const getPlaceholder = () => {
-    if (type === 'support') {
-      return t('placeholder-support') || 'Wie können wir dir helfen?';
-    }
-    return t('placeholder-wishes') || 'Was für ein Feature wünschst du dir?';
+    return t('placeholder-message') || t('placeholder-support') || 'Schreib uns eine Nachricht...';
   };
 
   return (

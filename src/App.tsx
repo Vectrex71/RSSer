@@ -25,6 +25,7 @@ import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { sendMonitorHit } from './lib/telemetry';
 
 function ScrollToHash() {
   const location = useLocation();
@@ -111,6 +112,7 @@ function HomeRoute() {
 export default function App() {
   useEffect(() => {
     document.title = "RSSer News";
+    sendMonitorHit();
   }, []);
 
   return (
