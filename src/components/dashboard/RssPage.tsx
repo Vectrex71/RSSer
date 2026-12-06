@@ -14,7 +14,6 @@ import { getCanonicalOrigin, handleInternalLinkClick, isInternalBlogLink, getInt
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, updateDoc, getDoc, where, orderBy, getDocs, limit, addDoc } from 'firebase/firestore';
 import { FEED_CATEGORIES } from '../../lib/constants';
 import { exportToOPML, importFromOPML } from '../../lib/opml';
-import { DEFAULT_SOURCES } from '../../lib/defaultSources';
 import { useCustomModal } from '../../context/ModalContext';
 import { 
   getCachedCategoryItems, 
@@ -2375,21 +2374,6 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
     return () => clearTimeout(handler);
   }, [trendingItems]);
 
-  // Preload all custom loading animation GIFs on mount
-  useEffect(() => {
-    const gifsToPreload = [
-      '/Loader_RSS.gif',
-      '/Loader_Podcast.gif',
-      '/Loader_Radio.gif',
-      '/Loader_YouTube.gif',
-
-    ];
-    gifsToPreload.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, []);
-
   // Auto-play interval for Top Aktuell slideshow (always runs automatically, timer resets on interaction)
   useEffect(() => {
     if (stableTrendingItems.length <= 1) return;
@@ -3868,62 +3852,55 @@ export function RssPage({ type = 'rss' }: { type?: 'rss' | 'feeds' | 'youtube' |
   const selectedChannelRealImageUrl = getFeedImageUrl(selectedChannel, selectedChannelPublicSource);
   const hasAppBanner = selectedChannel ? (!!effectiveBannerUrl || !!selectedChannelRealImageUrl) : false;
 
-  const colorConfig: Record<string, { gradient: string, glowColor: string, textColorClass: string, textHex: string, glowBg: string, loaderGif: string }> = {
+  const colorConfig: Record<string, { gradient: string, glowColor: string, textColorClass: string, textHex: string, glowBg: string }> = {
     rss: {
       gradient: 'from-orange-500 to-amber-500',
       glowColor: 'rgba(249,115,22,0.5)',
       textColorClass: 'text-orange-500',
       textHex: '#FF4500',
-      glowBg: 'bg-orange-500/15',
-      loaderGif: '/Loader_RSS.gif'
+      glowBg: 'bg-orange-500/15'
     },
     feeds: {
       gradient: 'from-orange-500 to-amber-500',
       glowColor: 'rgba(249,115,22,0.5)',
       textColorClass: 'text-orange-500',
       textHex: '#FF4500',
-      glowBg: 'bg-orange-500/15',
-      loaderGif: '/Loader_RSS.gif'
+      glowBg: 'bg-orange-500/15'
     },
     all: {
       gradient: 'from-orange-500 to-amber-500',
       glowColor: 'rgba(249,115,22,0.5)',
       textColorClass: 'text-orange-500',
       textHex: '#FF4500',
-      glowBg: 'bg-orange-500/15',
-      loaderGif: '/Loader_RSS.gif'
+      glowBg: 'bg-orange-500/15'
     },
     podcasts: {
       gradient: 'from-purple-600 to-fuchsia-500',
       glowColor: 'rgba(147,51,234,0.5)',
       textColorClass: 'text-purple-500',
       textHex: '#a855f7',
-      glowBg: 'bg-purple-500/15',
-      loaderGif: '/Loader_Podcast.gif'
+      glowBg: 'bg-purple-500/15'
     },
     podcast: {
       gradient: 'from-purple-600 to-fuchsia-500',
       glowColor: 'rgba(147,51,234,0.5)',
       textColorClass: 'text-purple-500',
       textHex: '#a855f7',
-      glowBg: 'bg-purple-500/15',
-      loaderGif: '/Loader_Podcast.gif'
+      glowBg: 'bg-purple-500/15'
     },
     radio: {
       gradient: 'from-blue-600 to-cyan-500',
       glowColor: 'rgba(37,99,235,0.5)',
       textColorClass: 'text-blue-500',
       textHex: '#3b82f6',
-      glowBg: 'bg-blue-500/15',
-      loaderGif: '/Loader_Radio.gif'
+      glowBg: 'bg-blue-500/15'
     },
     youtube: {
       gradient: 'from-red-600 to-rose-500',
       glowColor: 'rgba(220,38,38,0.5)',
       textColorClass: 'text-red-500',
       textHex: '#dc2626',
-      glowBg: 'bg-red-500/15',
-      loaderGif: '/Loader_YouTube.gif'
+      glowBg: 'bg-red-500/15'
     }
   };
 

@@ -59,7 +59,7 @@ export function Footer() {
             className="inline-flex items-center hover:opacity-80 transition-opacity"
           >
             <img
-              src="/assets/aistudio/SynLabsLogo_abed967b.png"
+              src="/SynLabsLogo.png"
               alt="Syn-Labs"
               className="h-3.5 w-[62px] rounded-[2px] cursor-pointer object-fill"
               onError={(e) => {

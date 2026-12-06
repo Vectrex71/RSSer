@@ -1,4 +1,4 @@
-import { Search, Settings, Sun, Moon, User, Menu, Play, Pause, FastForward, Rewind, LayoutGrid, LayoutTemplate, List, Tv, LogOut, Rss, Podcast, Radio, Youtube, Bookmark, PenTool, MessageSquare, Heart, Shield, Loader2, Megaphone, Mail } from 'lucide-react';
+import { Search, Settings, Sun, Moon, User, Menu, Play, Pause, FastForward, Rewind, LayoutGrid, LayoutTemplate, List, Tv, LogOut, Rss, Podcast, Radio, Youtube, MessageSquare, Heart, Megaphone, Mail, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSettings } from '../../context/SettingsContext';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -29,7 +29,19 @@ export function Header() {
   const navigate = useNavigate();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isMobileSearchOpen) {
+      mobileSearchInputRef.current?.focus();
+    }
+  }, [isMobileSearchOpen]);
+
+  useEffect(() => {
+    setIsMobileSearchOpen(false);
+  }, [location.pathname]);
 
   useKeyboardShortcuts({
     onToggleTheme: toggleTheme,
@@ -42,6 +54,7 @@ export function Header() {
     },
     onCloseModal: () => {
       setIsDropdownOpen(false);
+      setIsMobileSearchOpen(false);
     }
   });
 
@@ -155,17 +168,6 @@ export function Header() {
   useEffect(() => {
     document.title = ['Organisieren', 'Organize', 'Organiser', 'Organizar', 'Entdecken', 'Discover'].includes(pageTitle) ? 'RSSer News' : `${pageTitle} | RSSer News`;
   }, [pageTitle]);
-
-  const showToast = (msg: string) => {
-    const el = document.createElement('div');
-    el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 bg-neutral-900 text-white px-6 py-3 rounded-full z-[9999] font-medium text-sm transition-opacity duration-300 shadow-2xl';
-    el.innerText = msg;
-    document.body.appendChild(el);
-    setTimeout(() => {
-       el.style.opacity = '0';
-       setTimeout(() => el.remove(), 300);
-    }, 3000);
-  };
 
   const isDiscoverOrAdmin = isDiscover || isAdmin;
   const basePath = isDiscover ? '/discover' : '/admin';
@@ -346,7 +348,16 @@ export function Header() {
                 /
               </kbd>
             </div>
-            <button className="md:hidden p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+            <button
+              type="button"
+              onClick={() => setIsMobileSearchOpen(true)}
+              aria-label={searchPlaceholder}
+              className={`md:hidden p-2 rounded-full transition-colors ${
+                searchQuery
+                  ? 'text-[var(--brand-orange)] bg-orange-500/10'
+                  : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10'
+              }`}
+            >
               <Search className="w-5 h-5" />
             </button>
           </div>
@@ -420,6 +431,52 @@ export function Header() {
           )}
         </div>
       </div>
+
+      {/* Mobile Search Overlay */}
+      {isMobileSearchOpen && !(isAdmin || isSettings || isProfile) && (
+        <div
+          className={`md:hidden absolute inset-0 z-30 flex items-center gap-2 px-4 ${
+            settings.theme === 'dark' ? 'bg-[#0a0a0a]' : 'bg-white'
+          }`}
+        >
+          <div className="relative flex-1">
+            <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${settings.theme === 'dark' ? 'text-white/40' : 'text-gray-400'}`} />
+            <input
+              ref={mobileSearchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setIsMobileSearchOpen(false);
+              }}
+              placeholder={searchPlaceholder}
+              className={`${settings.theme === 'dark' ? searchColorClassDark : searchColorClassLight} border rounded-full pl-9 pr-8 py-2 text-sm w-full focus:outline-none transition-colors`}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full ${
+                  settings.theme === 'dark' ? 'text-white/50 hover:text-white' : 'text-gray-400 hover:text-gray-700'
+                }`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsMobileSearchOpen(false)}
+            aria-label="Close search"
+            className={`p-2 rounded-full transition-colors ${
+              settings.theme === 'dark' ? 'text-white/70 hover:bg-white/10' : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
       </header>
       <ContactModal
         isOpen={contactModal.isOpen}

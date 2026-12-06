@@ -10,12 +10,3 @@ export const FEED_CATEGORIES = [
   ...baseCategories
 ];
 
-export const PLAN_LIMITS = {
-  FREE: {
-    rss: Infinity,
-    radio: Infinity,
-    podcast: Infinity,
-    youtube: Infinity
-  }
-};
-
